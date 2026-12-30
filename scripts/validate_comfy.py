@@ -23,8 +23,8 @@ from PIL import Image
 import nodes
 
 WIDGETS = {
-    "LoadImage": ["image"],
-    "LoadAudio": ["audio"],
+    "JoiAvatarImageUpload": ["image"],
+    "JoiAvatarVoiceUpload": ["audio"],
     "JoiAvatarGenerate": ["motion_prompt", "output_prefix", "resolution_profile"],
     "JoiAvatarRuntime": [
         "runtime_path",
@@ -38,7 +38,7 @@ WIDGETS = {
     "JoiAvatarDecodeFrames": ["start_frame", "frame_count", "video_path"],
     "ImageScaleBy": ["upscale_method", "scale_by"],
     "CreateVideo": ["fps", "bit_depth", "color_space", "chroma_subsampling", "codec"],
-    "SaveVideo": ["filename_prefix", "format", "format.codec"],
+    "JoiAvatarSaveVideo": ["filename_prefix"],
 }
 
 
@@ -52,11 +52,12 @@ def as_prompt(graph):
         known = {**schema.get("required", {}), **schema.get("optional", {})}
         values = node["widgets_values"]
         keys = WIDGETS[name]
-        assert len(values) == len(keys) + int(name in ("LoadAudio", "LoadImage")), name
+        assert len(values) == len(keys) + int(
+            name in ("JoiAvatarVoiceUpload", "JoiAvatarImageUpload")
+        ), name
         fields = dict(zip(keys, values))
         for key in fields:
-            if key != "format.codec":
-                assert key in known, (name, key, known)
+            assert key in known, (name, key, known)
         for port in node["inputs"]:
             key = port["name"]
             assert known[key][0] == port["type"], (name, port, known)
@@ -89,9 +90,16 @@ async def main(tmp):
     assert valid and outputs and not issues, (error, issues)
     print("Benchmark queue prompt validated")
     registry = nodes.NODE_CLASS_MAPPINGS
-    photo, _ = registry["LoadImage"]().load_image("portrait.png")
-    sound = registry["LoadAudio"].execute("speech.wav").result[0]
+    (photo,) = registry["JoiAvatarImageUpload"]().load("portrait.png")
+    (sound,) = registry["JoiAvatarVoiceUpload"]().load("speech.wav")
     assert photo.shape == (1, 64, 40, 3) and sound["sample_rate"] == 16000
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(tmp / "speech.wav"), str(tmp / "voice.mp3")], check=True
+    )
+    (mp3,) = registry["JoiAvatarVoiceUpload"]().load("voice.mp3")
+    assert mp3["waveform"].shape == (1, 1, 16000)
+    assert registry["JoiAvatarImageUpload"].INPUT_TYPES()["required"]["image"][1]["image_upload"]
+    assert registry["JoiAvatarVoiceUpload"].INPUT_TYPES()["required"]["audio"][1]["audio_upload"]
     for path in sorted((root / "workflows").glob("*.json")):
         prompt = as_prompt(json.loads(path.read_text()))
         valid, error, outputs, issues = await execution.validate_prompt("joi-test", prompt, None)
@@ -127,15 +135,39 @@ async def main(tmp):
     video = InputImpl.VideoFromFile(str(path))
     images, audio, fps, n = nodes.NODE_CLASS_MAPPINGS["JoiAvatarDecodeFrames"]().run(2, 6, video=video)
     assert n == 6 and fps == 24 and images.shape[0] == 6 and audio["waveform"].shape[-1] == 8000
-    result = nodes.NODE_CLASS_MAPPINGS["SaveVideo"].execute(video, "check", "mp4")
-    assert list(tmp.glob("check*.mp4")) and result.ui
+    save = registry["JoiAvatarSaveVideo"]()
+    result = save.save(video, "check")
+    saved_video, saved_path = result["result"]
+    assert Path(saved_path).is_file() and saved_video.get_stream_source() == saved_path
+    assert result["ui"]["images"][0]["filename"] == Path(saved_path).name
+    assert Path(saved_path).parent == output / "exports"
+    assert save.save(video, "check")["result"][1] != saved_path
+    assert not list((output / "exports").glob(".saving-*"))
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-xerror",
+            "-i",
+            saved_path,
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a:0",
+            "-f",
+            "null",
+            "-",
+        ],
+        check=True,
+    )
     scaled = registry["ImageScaleBy"]().upscale(images, "lanczos", 2.0)[0]
     combined = registry["CreateVideo"].execute(scaled, fps, audio).result[0]
-    registry["SaveVideo"].execute(combined, "combined", "mp4")
-    exported = InputImpl.VideoFromFile(str(next(tmp.glob("combined*.mp4"))))
+    exported, _ = save.save(combined, "combined")["result"]
     assert exported.get_dimensions() == (320, 192)
-    print("Core loaders, ImageScaleBy, CreateVideo and scaled export passed")
-    print("ComfyUI VIDEO range, audio, SaveVideo and preview passed")
+    print("Joi uploads, ImageScaleBy, CreateVideo and scaled export passed")
+    print("ComfyUI VIDEO range, Joi MP4 export with audio and preview passed")
 
 
 if __name__ == "__main__":

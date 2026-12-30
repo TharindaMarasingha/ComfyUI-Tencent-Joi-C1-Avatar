@@ -25,6 +25,7 @@ Run `bash install_runpod.sh --diagnose` in the adapter directory or queue Joi Av
 - **A/V sync or duration** · Compare input length, video duration, audio duration, start offsets and frame count in info.json. The upstream clock is 24 fps. Ignore per_loop_fps for playback. Frame alignment may pad the tail. Keep the embedded audio or use the matching Decode Frames audio range. Do not attach the entire source to a subset. If validation fails, inspect unverified.mp4 and the report. Stream timing does not establish perceptual lip sync.
 - **Decode range too large** · Start at 24 frames. The tensor alone costs width × height × 12 bytes per frame. Reserve additional RAM for resizing and re-encoding. Use the original untrimmed VIDEO or its path.
 - **Motion or identity drift** · Prefer a well-lit portrait, clear speech and one or two simple motions. Test short segments before committing to longer takes.
-- **Missing preview** · Connect VIDEO to core Save Video. Verify ComfyUI can serve the configured output directory and the browser supports H.264/AAC. The original MP4 remains available by path.
+- **Upload button missing** · Restart ComfyUI and refresh the browser after updating. Add the new nodes from Joi Avatar. If your browser filters a file out, place it in ComfyUI input and refresh the file list. For unsupported audio codecs, export a PCM WAV.
+- **Missing preview** · Connect VIDEO to Joi Avatar Save Video. Verify ComfyUI can serve the configured output directory and the browser supports H.264/AAC. Check output/joi_avatar/exports on the ComfyUI host.
 
 For isolated worker troubleshooting, follow [Tencent's setup skill](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/skills/setup-joi-avatar-turbo/SKILL.md).

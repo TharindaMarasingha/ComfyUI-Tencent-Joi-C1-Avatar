@@ -47,7 +47,7 @@
     },
     {
       "id": 2,
-      "type": "LoadImage",
+      "type": "JoiAvatarImageUpload",
       "pos": [
         30,
         355
@@ -62,32 +62,26 @@
       "inputs": [],
       "outputs": [
         {
-          "name": "IMAGE",
+          "name": "image",
           "type": "IMAGE",
           "links": [
             2
           ],
           "slot_index": 0
-        },
-        {
-          "name": "MASK",
-          "type": "MASK",
-          "links": [],
-          "slot_index": 1
         }
       ],
       "properties": {
-        "Node name for S&R": "LoadImage"
+        "Node name for S&R": "JoiAvatarImageUpload"
       },
       "widgets_values": [
         "portrait.png",
         "image"
       ],
-      "title": "Choose portrait"
+      "title": "Joi Avatar Image Upload"
     },
     {
       "id": 3,
-      "type": "LoadAudio",
+      "type": "JoiAvatarVoiceUpload",
       "pos": [
         30,
         760
@@ -102,7 +96,7 @@
       "inputs": [],
       "outputs": [
         {
-          "name": "AUDIO",
+          "name": "audio",
           "type": "AUDIO",
           "links": [
             3
@@ -111,13 +105,13 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "LoadAudio"
+        "Node name for S&R": "JoiAvatarVoiceUpload"
       },
       "widgets_values": [
         "speech.wav",
         null
       ],
-      "title": "Choose narration"
+      "title": "Joi Avatar Voice Upload"
     },
     {
       "id": 4,
@@ -237,7 +231,7 @@
     },
     {
       "id": 6,
-      "type": "SaveVideo",
+      "type": "JoiAvatarSaveVideo",
       "pos": [
         945,
         220
@@ -262,17 +256,21 @@
           "type": "VIDEO",
           "links": [],
           "slot_index": 0
+        },
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "links": [],
+          "slot_index": 1
         }
       ],
       "properties": {
-        "Node name for S&R": "SaveVideo"
+        "Node name for S&R": "JoiAvatarSaveVideo"
       },
       "widgets_values": [
-        "video/Joi_presenter",
-        "mp4",
-        "auto"
+        "Joi_presenter"
       ],
-      "title": "Save and preview avatar"
+      "title": "Joi Avatar Save Video"
     }
   ],
   "links": [

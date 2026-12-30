@@ -4,12 +4,13 @@ Source review and CPU checks were performed on a Windows host with CPython 3.14.
 
 | Check | Result |
 | --- | --- |
-| CPU unittest suite | 18 passed with JOI_SOURCE_TEST pointing to Tencent cf860e43271218f5876c626d09df2a1dc807246a |
+| CPU unittest suite | 23 passed with JOI_SOURCE_TEST pointing to Tencent cf860e43271218f5876c626d09df2a1dc807246a |
+| Uploads | JPEG orientation, PNG alpha compositing, file-change detection and real MP3, WAV, FLAC, Ogg, M4A, AAC, Opus, WebM, WMA and AIFF decoding passed |
 | Official CLI | Real infer --dry-run and bootstrap plan --scope upload for sr528, h3only352 and recavsr720. Fresh plans reported 89.44, 89.44 and 99.53 GiB |
 | Media | RGB, grayscale and RGBA conversion, mono and stereo PCM round trips at 16, 44.1 and 48 kHz, fragmented H.264/AAC timing, exact frame selection and audio length |
 | Safety | Unicode and spaced paths, prefix validation, missing files, process failure, cancellation, timeout, redaction and temporary cleanup tested |
 | Workflow structure | Four files passed the [official v0.4 JSON schema](https://docs.comfy.org/specs/workflow_json_0.4) and socket checks |
-| ComfyUI b1236404b5548be324833da7504bf4152eface82 | Actual CPU node loading, backend prompt validation from the four workflows plus benchmark prompt, VideoFromFile range decode and SaveVideo preview result passed |
+| ComfyUI b1236404b5548be324833da7504bf4152eface82 | Loaded all eight Joi nodes. Validated all four workflows and the benchmark prompt. Tested Joi uploads, VideoFromFile range decoding, repeated Joi MP4 saves with preview metadata, full audio and video decode, and scaled export from CreateVideo |
 | Installer | Bash syntax and offline discovery with the pinned checkout checked. Diagnostics identified the absent GPU tooling and worker |
 | Outstanding | Browser canvas and queue behavior, Linux setup, downloads, CUDA kernels, GPU lock contention and process-tree cleanup, all avatar generation, peak VRAM and quality |
 

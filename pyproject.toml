@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-joi-avatar"
-version = "0.1.0"
+version = "0.2.0"
 description = "ComfyUI nodes for isolated Tencent Joi C1-Avatar Turbo portrait and audio inference"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

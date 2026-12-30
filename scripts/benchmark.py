@@ -32,8 +32,8 @@ def api(port: int, path: str, body=None):
 
 def benchmark_graph(args, image: str, audio: str, preset: str) -> dict:
     return {
-        "1": dict(class_type="LoadImage", inputs=dict(image=image)),
-        "2": dict(class_type="LoadAudio", inputs=dict(audio=audio)),
+        "1": dict(class_type="JoiAvatarImageUpload", inputs=dict(image=image)),
+        "2": dict(class_type="JoiAvatarVoiceUpload", inputs=dict(audio=audio)),
         "3": dict(
             class_type="JoiAvatarRuntime",
             inputs=dict(
@@ -60,12 +60,10 @@ def benchmark_graph(args, image: str, audio: str, preset: str) -> dict:
             ),
         ),
         "6": dict(
-            class_type="SaveVideo",
+            class_type="JoiAvatarSaveVideo",
             inputs={
                 "video": ["5", 0],
-                "filename_prefix": "video/Joi_benchmark",
-                "format": "mp4",
-                "format.codec": "auto",
+                "filename_prefix": "Joi_benchmark",
             },
         ),
     }

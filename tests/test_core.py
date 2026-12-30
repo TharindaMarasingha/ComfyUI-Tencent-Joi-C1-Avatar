@@ -33,7 +33,7 @@ class Tests(unittest.TestCase):
         self.audio = {"sample_rate": 44100, "waveform": torch.rand(1, 2, 44100) * 2 - 1}
 
     def test_registry(self):
-        self.assertEqual(len(package.NODE_CLASS_MAPPINGS), 5)
+        self.assertEqual(len(package.NODE_CLASS_MAPPINGS), 8)
         for key, node in package.NODE_CLASS_MAPPINGS.items():
             self.assertTrue(package.NODE_DISPLAY_NAME_MAPPINGS[key].startswith("Joi Avatar"))
             self.assertIn("required", node.INPUT_TYPES())
@@ -251,7 +251,10 @@ class Tests(unittest.TestCase):
             graph = json.loads(path.read_text())
             nodes = {node["id"]: node for node in graph["nodes"]}
             self.assertEqual(graph["version"], 0.4)
-            self.assertEqual(nodes[graph["last_node_id"]]["type"], "SaveVideo")
+            self.assertEqual(nodes[graph["last_node_id"]]["type"], "JoiAvatarSaveVideo")
+            self.assertTrue(
+                {"JoiAvatarVoiceUpload", "JoiAvatarImageUpload"} <= {n["type"] for n in nodes.values()}
+            )
             for link, src, out, dst, slot, kind in graph["links"]:
                 a, b = nodes[src]["outputs"][out], nodes[dst]["inputs"][slot]
                 self.assertEqual(a["type"], kind)

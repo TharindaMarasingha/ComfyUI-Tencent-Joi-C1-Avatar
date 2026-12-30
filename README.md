@@ -1,6 +1,6 @@
 # ComfyUI-Joi-Avatar
 
-Turn a portrait and a recording into a talking avatar with Tencent Joi C1-Avatar Turbo. Connect the resulting VIDEO to ComfyUI's Save Video or decode a short range for frame processing. Powered by MiniMax H3.
+Upload a portrait and a voice recording, generate a talking avatar with Tencent Joi C1-Avatar Turbo, then preview and save an MP4. All eight nodes are under **Joi Avatar**. Powered by MiniMax H3.
 
 **Status** · CPU validation completed against the pinned source and ComfyUI 0.50.0. Linux installation, CUDA inference, visual quality, lip sync and sustained performance still require GPU testing. See [validation results](TESTING.md).
 
@@ -39,28 +39,35 @@ For manual installation or machines with a pinned runtime, install the adapter i
 
 ## First video
 
-1. Drag [basic_avatar.json](workflows/basic_avatar.json) onto the canvas. Select your own portrait and a clear five-second speech recording in the two loaders. Replace both example filenames.
+1. Drag [basic_avatar.json](workflows/basic_avatar.json) onto the canvas. Use **Joi Avatar Image Upload** to select a portrait and **Joi Avatar Voice Upload** to choose a short MP3 or WAV. Replace both example filenames.
 2. Leave Runtime fields at their defaults. Enter a short prompt such as “The presenter looks into the camera and smiles gently while speaking.”
 3. Queue the graph. Expect separate conditioning, warmup and generation phases. Use ComfyUI's interrupt control to cancel.
-4. Inspect the preview and listen to the result. The original is under `output/joi_avatar/<job>/` alongside worker.log, upstream.json and info.json. Save Video also writes a separate export under `output/video/`. Keep the original for subsequent editing.
+4. Inspect the **Joi Avatar Save Video** preview and listen to the result. The node writes a uniquely named MP4 to `output/joi_avatar/exports/` on the ComfyUI host. The original stays under `output/joi_avatar/<job>/` alongside worker.log, upstream.json and info.json.
+
+For a new graph, connect the Image Upload, Voice Upload and Runtime outputs to Generate. Connect Generate's VIDEO to Save Video. The soundtrack is already embedded. Existing graphs using ComfyUI's core loaders and saver remain compatible.
 
 ## Nodes
 
 | Node | Inputs and behavior | Outputs |
 | --- | --- | --- |
+| Joi Avatar Image Upload | Upload a JPEG, PNG, WebP, BMP or TIFF. Honors phone orientation and composites transparency on white. | RGB IMAGE |
+| Joi Avatar Voice Upload | Upload MP3, WAV, FLAC, M4A, AAC, Ogg, Opus, WebM, AIFF or WMA. Uses the first audio track. | AUDIO |
+| Joi Avatar Save Video | Connect VIDEO and choose a filename prefix without a directory or extension. Saves an MP4 with preview and reuses compatible streams. | Saved VIDEO, absolute video_path |
 | Joi Avatar Runtime | Checks the configured worker, paths, upload inventory, CUDA, free memory and disk. Auto selects the first visible GPU and installed profile. CLI is the available backend. | JOI_RUNTIME, status |
 | Joi Avatar Generate | One RGB-compatible IMAGE, one mono/stereo AUDIO and Runtime. Optional prompt, filename prefix and per-job profile. Each execution creates a new job. | File-backed VIDEO, original AUDIO, absolute path, JSON metrics, playback fps |
 | Joi Avatar Decode Frames | Original generated VIDEO or absolute MP4 path within output/joi_avatar. Zero-based offset and up to 512 frames with a 1 GiB decoded batch limit. | Float BHWC IMAGE, stereo segment AUDIO, fps, count |
 | Joi Avatar Motion Prompt | Pick a preset, optionally replace its wording and append details. Custom starts empty. | STRING |
 | Joi Avatar Diagnostics | Run by itself or connect Runtime. Prints the report to the server console. Connect a text viewer for canvas display. | STRING |
 
-Use a single image ≤32 megapixels with aspect ratio ≤3:1. Crop close to the desired orientation. Use a single recording shaped [1, channels, samples]. Convert multichannel sound to stereo before generation. The adapter writes 24-bit WAV preserving the input rate. Tencent internally converts to 32 kHz stereo and aligns to at least 22 frames, then 17n+5 frames. A short padded tail is expected. Generate returns untouched source audio. Decode returns audio from the selected video range.
+Use a single image ≤32 megapixels with aspect ratio ≤3:1. Voice Upload preserves mono and stereo, mixes additional channels to stereo and limits recordings to 600 seconds. Codec availability depends on the host PyAV build. Uploaded originals remain in ComfyUI's input directory.
+
+The adapter writes 24-bit WAV preserving the input rate. Tencent internally converts to 32 kHz stereo and aligns to at least 22 frames, then 17n+5 frames. A short padded tail is expected. Generate returns the audio it received. Decode returns audio from the selected video range.
 
 ## Workflows and prompts
 
 - [Friendly UGC creator](workflows/ugc_avatar.json) uses an editable prompt and the built-in save preview. Try “The creator raises an eyebrow and leans forward slightly.”
 - [Presenter](workflows/presenter_avatar.json) uses a professional speaking preset. Try “The presenter pauses and makes one small open-palm gesture.”
-- [External upscale](workflows/upscale_avatar.json) uses only core ImageScaleBy, CreateVideo and SaveVideo after decoding the **first 24 frames**. Increase the count for a short clip within the RAM limit. The supplied 2× Lanczos operation doubles both dimensions. For exact 1080p or 4K, use a separate aspect-aware crop or pad and resize stage, or a suitable external video upscaler. A 2× 528p frame is 1056p.
+- [External upscale](workflows/upscale_avatar.json) connects core ImageScaleBy and CreateVideo to Joi Avatar Save Video after decoding the **first 24 frames**. Increase the count for a short clip within the RAM limit. The supplied 2× Lanczos operation doubles both dimensions. For exact 1080p or 4K, use a separate aspect-aware crop or pad and resize stage, or a suitable external video upscaler. A 2× 528p frame is 1056p.
 - VideoHelperSuite is optional. Its video combine workflow can consume the decoded images, matching audio and fps. None of these graphs requires it.
 
 Follow the [official prompt guide](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/docs/prompts.md). Start with one or two natural sentences and one or two actions per five seconds. Keep background, clothing and framing consistent. The singing preset describes motion for an authorized vocal track. No prompt guarantees identity consistency.

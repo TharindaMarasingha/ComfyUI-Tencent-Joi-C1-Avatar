@@ -19,7 +19,9 @@ def check_repo(rt: Runtime) -> None:
             "scripts/run_realtime_loop.py",
         )
     ):
-        raise RuntimeError(f"Missing official checkout at {rt.repo}. Run install_runpod.sh.")
+        raise RuntimeError(
+            f"Joi is not installed at {rt.repo}. Run python install.py in the node folder."
+        )
 
     def git(*args):
         return subprocess.check_output(
@@ -46,7 +48,9 @@ def hardware_error(name: str, total: int, profile: str) -> str:
 
 def probe(rt: Runtime) -> dict:
     if not rt.python.is_file():
-        raise RuntimeError(f"Missing isolated Python at {rt.python}. Run install_runpod.sh.")
+        raise RuntimeError(
+            f"Missing isolated Python at {rt.python}. Run python install.py in the node folder."
+        )
     result = subprocess.run(
         [rt.python, "-B", ROOT / "scripts/probe.py", rt.profile],
         cwd=rt.repo,
@@ -130,7 +134,7 @@ def diagnostics(rt: Runtime, check_models=True, *, details=None) -> tuple[str, l
                 "Upload inventory complete by size. Use --verify-only for SHA-256 and kernel checks."
             )
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError) as exc:
-        errors.append(f"{exc} Check paths, permissions and run install_runpod.sh --diagnose.")
+        errors.append(f"{exc} Check paths and permissions with python install.py --diagnose.")
     lines.extend("ERROR  " + str(err) for err in errors)
     lines.append("CLI unavailable" if errors else "CLI checks passed. No avatar model loaded.")
     return redact("\n".join(lines)), errors

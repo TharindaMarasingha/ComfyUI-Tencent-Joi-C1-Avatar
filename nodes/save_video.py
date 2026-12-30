@@ -5,11 +5,12 @@ import uuid
 from pathlib import Path
 
 from ..backend.cli_backend import safe_prefix
+from . import CATEGORY
 from .generate import output_root
 
 
 class JoiAvatarSaveVideo:
-    CATEGORY = "Joi Avatar"
+    CATEGORY = CATEGORY
     DESCRIPTION = (
         "Save and preview an MP4 under output/joi_avatar/exports. Compatible streams are reused."
     )

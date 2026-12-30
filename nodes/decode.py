@@ -1,9 +1,10 @@
 from ..utils.video import checked_path, decode_range
+from . import CATEGORY
 from .generate import output_root
 
 
 class JoiAvatarDecodeFrames:
-    CATEGORY = "Joi Avatar"
+    CATEGORY = CATEGORY
     DESCRIPTION = "Decode a bounded range from the original Joi MP4. Audio matches the selected frames."
     RETURN_TYPES = ("IMAGE", "AUDIO", "FLOAT", "INT")
     RETURN_NAMES = ("images", "audio", "fps", "frame_count")

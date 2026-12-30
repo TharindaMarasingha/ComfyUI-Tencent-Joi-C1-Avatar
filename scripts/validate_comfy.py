@@ -26,6 +26,7 @@ WIDGETS = {
     "JoiAvatarImageUpload": ["image"],
     "JoiAvatarVoiceUpload": ["audio"],
     "JoiAvatarGenerate": ["motion_prompt", "output_prefix", "resolution_profile"],
+    "JoiAvatarModelLoader": ["model", "device", "memory_mode"],
     "JoiAvatarRuntime": [
         "runtime_path",
         "model_directory",
@@ -52,9 +53,9 @@ def as_prompt(graph):
         known = {**schema.get("required", {}), **schema.get("optional", {})}
         values = node["widgets_values"]
         keys = WIDGETS[name]
-        assert len(values) == len(keys) + int(
-            name in ("JoiAvatarVoiceUpload", "JoiAvatarImageUpload")
-        ), name
+        # Frontend-only widgets: the audio player and the upload buttons.
+        extra = {"JoiAvatarVoiceUpload": 2, "JoiAvatarImageUpload": 1}.get(name, 0)
+        assert len(values) == len(keys) + extra, name
         fields = dict(zip(keys, values))
         for key in fields:
             assert key in known, (name, key, known)

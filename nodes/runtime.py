@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from ..backend.config import PROFILES, Runtime, configure
+from ..backend.config import MODELS, PROFILES, Runtime, configure
 from ..backend.runtime_manager import diagnostics
+from . import CATEGORY
 
 
 def current(**kwargs) -> Runtime:
@@ -10,8 +11,47 @@ def current(**kwargs) -> Runtime:
     return configure(Path(folder_paths.base_path), models_base=Path(folder_paths.models_dir), **kwargs)
 
 
+class JoiAvatarModelLoader:
+    CATEGORY = CATEGORY
+    DESCRIPTION = (
+        "Powered by MiniMax H3. Selects the Joi C1-Avatar model. Weights load when Generate runs."
+    )
+    RETURN_TYPES = ("JOI_RUNTIME",)
+    RETURN_NAMES = ("model",)
+    FUNCTION = "load_model"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": (
+                    list(MODELS),
+                    {
+                        "tooltip": "Auto uses the model chosen at installation. 720p requires an RTX 5090 32 GB."
+                    },
+                ),
+                "device": (
+                    ["auto", *(f"cuda:{index}" for index in range(8))],
+                    {"advanced": True, "tooltip": "Auto uses the first visible CUDA GPU."},
+                ),
+                "memory_mode": (
+                    ["preserve", "unload"],
+                    {
+                        "tooltip": "Unload evicts ComfyUI models on all devices before generation. Preserve leaves them resident."
+                    },
+                ),
+            }
+        }
+
+    def load_model(self, model, device="auto", memory_mode="preserve"):
+        return (current(device=device, resolution_profile=MODELS[model], memory_mode=memory_mode),)
+
+
 class JoiAvatarRuntime:
-    CATEGORY = "Joi Avatar"
+    """Kept so workflows saved before 0.3.0 still run. Hidden from the node menu."""
+
+    CATEGORY = CATEGORY
+    DEPRECATED = True
     DESCRIPTION = "Powered by MiniMax H3. Checks a separate Python worker and upload inventory without loading the avatar."
     RETURN_TYPES = ("JOI_RUNTIME", "STRING")
     RETURN_NAMES = ("runtime", "status")
@@ -70,7 +110,7 @@ class JoiAvatarRuntime:
 
 
 class JoiAvatarDiagnostics:
-    CATEGORY = "Joi Avatar"
+    CATEGORY = CATEGORY
     DESCRIPTION = (
         "Check the worker environment. Read the report in the console or connect a text viewer."
     )

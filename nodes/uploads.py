@@ -3,6 +3,8 @@
 import hashlib
 from pathlib import Path
 
+from . import CATEGORY
+
 IMAGES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 # Select an actual demuxer so a renamed playlist cannot load additional URLs or files.
 AUDIO_FORMATS = {
@@ -53,7 +55,7 @@ def input_file(name: str, extensions) -> Path:
 
 
 class Upload:
-    CATEGORY = "Joi Avatar"
+    CATEGORY = CATEGORY
     FUNCTION = "load"
 
     @classmethod

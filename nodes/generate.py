@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ..backend.cli_backend import generate
 from ..backend.config import PROFILES, Runtime
+from . import CATEGORY
 
 
 def output_root() -> Path:
@@ -17,7 +18,7 @@ def output_root() -> Path:
 
 
 class JoiAvatarGenerate:
-    CATEGORY = "Joi Avatar"
+    CATEGORY = CATEGORY
     DESCRIPTION = "Powered by MiniMax H3. Generates one full recording in a separate process. Connect VIDEO to Save Video for preview."
     RETURN_TYPES = ("VIDEO", "AUDIO", "STRING", "STRING", "FLOAT")
     RETURN_NAMES = ("video", "audio", "video_path", "generation_info", "fps")
@@ -27,7 +28,10 @@ class JoiAvatarGenerate:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "runtime": ("JOI_RUNTIME",),
+                "runtime": (
+                    "JOI_RUNTIME",
+                    {"display_name": "model", "tooltip": "Connect the Model Loader."},
+                ),
                 "image": ("IMAGE", {"tooltip": "One portrait, ≤32 MP and aspect ratio ≤3:1."}),
                 "audio": ("AUDIO", {"tooltip": "One mono or stereo clip up to 600 seconds."}),
             },
@@ -48,7 +52,7 @@ class JoiAvatarGenerate:
                     ["inherit", *PROFILES],
                     {
                         "advanced": True,
-                        "tooltip": "Use the Runtime profile unless overriding for this job.",
+                        "tooltip": "Use the Model Loader choice unless overriding for this job.",
                     },
                 ),
             },

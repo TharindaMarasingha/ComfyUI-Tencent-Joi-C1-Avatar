@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -15,7 +16,7 @@ from scripts.entry import ROOT, package
 
 # isort: split
 from joi_nodes.backend.cli_backend import Events, command, generate, safe_prefix
-from joi_nodes.backend.config import Runtime, configure
+from joi_nodes.backend.config import MODELS, PROFILES, Runtime, configure
 from joi_nodes.backend.process_manager import redact, run_stream
 from joi_nodes.backend.runtime_manager import diagnostics, hardware_error
 from joi_nodes.nodes.motion_prompt import PRESETS, JoiAvatarMotionPrompt
@@ -33,12 +34,50 @@ class Tests(unittest.TestCase):
         self.audio = {"sample_rate": 44100, "waveform": torch.rand(1, 2, 44100) * 2 - 1}
 
     def test_registry(self):
-        self.assertEqual(len(package.NODE_CLASS_MAPPINGS), 8)
+        self.assertEqual(len(package.NODE_CLASS_MAPPINGS), 9)
         for key, node in package.NODE_CLASS_MAPPINGS.items():
-            self.assertTrue(package.NODE_DISPLAY_NAME_MAPPINGS[key].startswith("Joi Avatar"))
+            self.assertRegex(
+                package.NODE_DISPLAY_NAME_MAPPINGS[key], r"^Tencent-Joi-C1-Avatar .+ by Tharinda$"
+            )
             self.assertIn("required", node.INPUT_TYPES())
             self.assertTrue(hasattr(node, node.FUNCTION))
-            self.assertEqual(node.CATEGORY, "Joi Avatar")
+            self.assertEqual(node.CATEGORY, "Tencent-Joi-C1-Avatar-by Tharinda")
+
+    def test_native_crash_cause(self):
+        code = (
+            "print('terminate called after throwing an instance of c10::Error')\n"
+            "print('  what():  the actual cause')\n"
+            "for i in range(40): print(f'frame #{i}: <unknown function> + 0x1')\n"
+            "raise SystemExit(1)"
+        )
+        lines = []
+        with self.assertRaisesRegex(RuntimeError, "the actual cause") as caught:
+            run_stream(
+                [sys.executable, "-c", code], self.root, os.environ.copy(), lines.append, timeout=30
+            )
+        self.assertNotIn("frame #", str(caught.exception))
+        self.assertEqual(len(lines), 42)
+
+    def test_web_extension(self):
+        script = (ROOT / package.WEB_DIRECTORY / "voice_upload.js").read_text("utf8")
+        self.assertIn('"JoiAvatarVoiceUpload"', script)
+        self.assertIn("JoiAvatarVoiceUpload", package.NODE_CLASS_MAPPINGS)
+
+    def test_model_loader(self):
+        loader = package.NODE_CLASS_MAPPINGS["JoiAvatarModelLoader"]
+        self.assertEqual(set(MODELS.values()), {"auto", *PROFILES})
+        paths = types.SimpleNamespace(base_path=str(self.root), models_dir=str(self.root / "models"))
+        with patch.dict(sys.modules, folder_paths=paths), patch.dict(os.environ, JOI_PROFILE="sr528"):
+            os.environ.pop("CUDA_VISIBLE_DEVICES", None)
+            for name in loader.INPUT_TYPES()["required"]["model"][0]:
+                (runtime,) = loader().load_model(name, "cuda:1", "unload")
+                expected = "sr528" if MODELS[name] == "auto" else MODELS[name]
+                self.assertEqual(
+                    (runtime.profile, runtime.gpu, runtime.memory), (expected, "1", "unload")
+                )
+        old = package.NODE_CLASS_MAPPINGS["JoiAvatarRuntime"]
+        self.assertTrue(old.DEPRECATED)
+        self.assertEqual(old.RETURN_TYPES[0], loader.RETURN_TYPES[0])
 
     def test_prompts(self):
         self.assertEqual(len(PRESETS), 12)
@@ -103,7 +142,7 @@ class Tests(unittest.TestCase):
     def test_runtime_missing(self):
         report, errors = diagnostics(self.rt)
         self.assertTrue(errors)
-        self.assertIn("checkout", report)
+        self.assertIn("not installed", report)
 
     def test_weights_missing(self):
         details = dict(

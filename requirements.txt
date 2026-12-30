@@ -1,1 +1,3 @@
-# Uses ComfyUI's existing dependencies. Install the separate worker via install_runpod.sh.
+# Only what the installer needs. Joi's own packages (Python 3.11, torch 2.8) conflict with ComfyUI,
+# so install.py puts them in a separate environment. ComfyUI-Manager runs install.py by itself.
+uv>=0.8

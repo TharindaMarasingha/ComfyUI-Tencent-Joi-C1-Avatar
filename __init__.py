@@ -1,15 +1,17 @@
 """ComfyUI-Joi-Avatar. Never load a worker, weights or CUDA at import time."""
 
+from .nodes import display_name
 from .nodes.decode import JoiAvatarDecodeFrames
 from .nodes.generate import JoiAvatarGenerate
 from .nodes.motion_prompt import JoiAvatarMotionPrompt
-from .nodes.runtime import JoiAvatarDiagnostics, JoiAvatarRuntime
+from .nodes.runtime import JoiAvatarDiagnostics, JoiAvatarModelLoader, JoiAvatarRuntime
 from .nodes.save_video import JoiAvatarSaveVideo
 from .nodes.uploads import JoiAvatarImageUpload, JoiAvatarVoiceUpload
 
 NODE_CLASS_MAPPINGS = {
     node.__name__: node
     for node in (
+        JoiAvatarModelLoader,
         JoiAvatarRuntime,
         JoiAvatarGenerate,
         JoiAvatarDecodeFrames,
@@ -21,13 +23,15 @@ NODE_CLASS_MAPPINGS = {
     )
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "JoiAvatarRuntime": "Joi Avatar Runtime",
-    "JoiAvatarGenerate": "Joi Avatar Generate",
-    "JoiAvatarDecodeFrames": "Joi Avatar Decode Frames",
-    "JoiAvatarMotionPrompt": "Joi Avatar Motion Prompt",
-    "JoiAvatarDiagnostics": "Joi Avatar Diagnostics",
-    "JoiAvatarImageUpload": "Joi Avatar Image Upload",
-    "JoiAvatarVoiceUpload": "Joi Avatar Voice Upload",
-    "JoiAvatarSaveVideo": "Joi Avatar Save Video",
+    "JoiAvatarModelLoader": display_name("Model Loader"),
+    "JoiAvatarRuntime": display_name("Runtime (old)"),
+    "JoiAvatarGenerate": display_name("Generate"),
+    "JoiAvatarDecodeFrames": display_name("Decode Frames"),
+    "JoiAvatarMotionPrompt": display_name("Motion Prompt"),
+    "JoiAvatarDiagnostics": display_name("Diagnostics"),
+    "JoiAvatarImageUpload": display_name("Image Upload"),
+    "JoiAvatarVoiceUpload": display_name("Voice Upload"),
+    "JoiAvatarSaveVideo": display_name("Save Video"),
 }
-__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]
+WEB_DIRECTORY = "./web"
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

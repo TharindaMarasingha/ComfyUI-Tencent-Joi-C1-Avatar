@@ -1,3 +1,5 @@
+from . import CATEGORY
+
 PRESETS = {
     "Natural talking": "The speaker looks into the camera and talks naturally, blinking occasionally.",
     "Professional presenter": "The presenter speaks with upright posture and makes a small open-palm gesture.",
@@ -15,7 +17,7 @@ PRESETS = {
 
 
 class JoiAvatarMotionPrompt:
-    CATEGORY = "Joi Avatar"
+    CATEGORY = CATEGORY
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("motion_prompt",)
     FUNCTION = "compose"

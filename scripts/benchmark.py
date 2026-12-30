@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import entry  # noqa: F401
-from joi_nodes.backend.config import PROFILES, settings
+from joi_nodes.backend.config import MODELS, PROFILES, settings
 from joi_nodes.utils.video import checked_path, inspect_video
 
 
@@ -35,13 +35,10 @@ def benchmark_graph(args, image: str, audio: str, preset: str) -> dict:
         "1": dict(class_type="JoiAvatarImageUpload", inputs=dict(image=image)),
         "2": dict(class_type="JoiAvatarVoiceUpload", inputs=dict(audio=audio)),
         "3": dict(
-            class_type="JoiAvatarRuntime",
+            class_type="JoiAvatarModelLoader",
             inputs=dict(
-                runtime_path="",
-                model_directory="",
+                model=next(name for name, profile in MODELS.items() if profile == args.profile),
                 device=args.device,
-                inference_backend="cli",
-                resolution_profile=args.profile,
                 memory_mode=args.memory,
             ),
         ),

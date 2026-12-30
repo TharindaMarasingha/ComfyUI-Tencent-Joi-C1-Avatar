@@ -1,13 +1,13 @@
 # Troubleshooting
 
-Run `bash install_runpod.sh --diagnose` in the adapter directory or queue Joi Avatar Diagnostics. Check the ComfyUI console and the affected job's worker.log, upstream.json and info.json where available. Logs and ComfyUI history may contain personal data, paths and prompts. Remove sensitive information before sharing.
+Run `python install.py --diagnose` in the adapter directory or queue Tencent-Joi-C1-Avatar Diagnostics by Tharinda. Check the ComfyUI console and the affected job's worker.log, upstream.json and info.json where available. Logs and ComfyUI history may contain personal data, paths and prompts. Remove sensitive information before sharing.
 
 ## Installation
 
 | Symptom | Next action |
 | --- | --- |
 | ComfyUI missing or imports fail | Pass --comfy-path to the folder with main.py, folder_paths.py and custom_nodes. Avoid nested ZIP directories and duplicate copies. Check the symlink target and service account. Restart manually. Update ComfyUI if Load Audio or the current VIDEO API is missing. |
-| Wrong Python | Run `python3.11 -c 'import sys, venv, ensurepip; print(sys.executable)'`. Use JOI_PYTHON311 for bootstrap. Check the worker with `/workspace/joi-runtime/Joi-C1-Avatar/.venv/bin/python -V`. Never replace torch in the host environment. |
+| Wrong Python | The installer uses python3.11 from PATH, or downloads its own copy beside the runtime. Set JOI_PYTHON311 to choose another one. Check the worker with `/workspace/joi-runtime/Joi-C1-Avatar/.venv/bin/python -V`. Never replace torch in the host environment. |
 | Incorrect checkout | Use a new --runtime-path for the exact revision. The adapter rejects tracked changes. Fix ownership for the account running ComfyUI if Git reports dubious ownership. |
 | FlashAttention wheel failure | Check Python 3.11, x86_64, `ldd --version` for glibc ≥2.32, CUDA ABI and access to GitHub releases. Retry bootstrap. For a custom compatible build, use --existing and run explicit verification. |
 | Triton compilation errors | Check gcc, g++, Python headers, glibc and write and execute permissions for worker caches. Use a new writable TRITON_CACHE_DIR and TORCHINDUCTOR_CACHE_DIR after a GPU or driver change. Check the pinned torch 2.8.0+cu128 and Triton 3.4.0 versions. |
@@ -25,7 +25,7 @@ Run `bash install_runpod.sh --diagnose` in the adapter directory or queue Joi Av
 - **A/V sync or duration** · Compare input length, video duration, audio duration, start offsets and frame count in info.json. The upstream clock is 24 fps. Ignore per_loop_fps for playback. Frame alignment may pad the tail. Keep the embedded audio or use the matching Decode Frames audio range. Do not attach the entire source to a subset. If validation fails, inspect unverified.mp4 and the report. Stream timing does not establish perceptual lip sync.
 - **Decode range too large** · Start at 24 frames. The tensor alone costs width × height × 12 bytes per frame. Reserve additional RAM for resizing and re-encoding. Use the original untrimmed VIDEO or its path.
 - **Motion or identity drift** · Prefer a well-lit portrait, clear speech and one or two simple motions. Test short segments before committing to longer takes.
-- **Upload button missing** · Restart ComfyUI and refresh the browser after updating. Add the new nodes from Joi Avatar. If your browser filters a file out, place it in ComfyUI input and refresh the file list. For unsupported audio codecs, export a PCM WAV.
-- **Missing preview** · Connect VIDEO to Joi Avatar Save Video. Verify ComfyUI can serve the configured output directory and the browser supports H.264/AAC. Check output/joi_avatar/exports on the ComfyUI host.
+- **Upload button missing** · Restart ComfyUI and refresh the browser after updating. Add the new nodes from Tencent-Joi-C1-Avatar-by Tharinda. If your browser filters a file out, place it in ComfyUI input and refresh the file list. For unsupported audio codecs, export a PCM WAV.
+- **Missing preview** · Connect VIDEO to Tencent-Joi-C1-Avatar Save Video by Tharinda. Verify ComfyUI can serve the configured output directory and the browser supports H.264/AAC. Check output/joi_avatar/exports on the ComfyUI host.
 
 For isolated worker troubleshooting, follow [Tencent's setup skill](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/skills/setup-joi-avatar-turbo/SKILL.md).

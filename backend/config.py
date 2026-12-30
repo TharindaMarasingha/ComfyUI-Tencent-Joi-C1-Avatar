@@ -7,6 +7,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = json.loads((ROOT / "configs/default.json").read_text("utf8"))
 LOCAL = ROOT / "configs/local.json"
 PROFILES = ("sr528", "h3only352", "recavsr720")
+# Model Loader choices. All use Tencent's single avatar checkpoint with a different output stage.
+MODELS = {
+    "auto (installed model)": "auto",
+    "Joi-C1-Avatar-Turbo 540p": "sr528",
+    "Joi-C1-Avatar-Turbo 352p": "h3only352",
+    "Joi-C1-Avatar-Turbo 720p": "recavsr720",
+}
 BOOTSTRAP = "skills/setup-joi-avatar-turbo/scripts/bootstrap.py"
 
 

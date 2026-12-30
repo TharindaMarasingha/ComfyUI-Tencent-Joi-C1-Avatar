@@ -24,7 +24,6 @@ From the adapter root, use the existing ComfyUI Python environment with FFmpeg a
 export JOI_SOURCE_TEST=/workspace/joi-runtime/Joi-C1-Avatar
 python -m unittest discover -s tests -v
 python scripts/validate_comfy.py /workspace/ComfyUI
-bash -n install_runpod.sh
 ```
 
 ## GPU verification

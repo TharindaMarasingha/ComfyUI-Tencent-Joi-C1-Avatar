@@ -93,7 +93,7 @@ def run_stream(
 
     reader = threading.Thread(target=read, daemon=True)
     reader.start()
-    tail = deque(maxlen=15)
+    tail = deque(maxlen=25)
     deadline = time.monotonic() + timeout
     oom = False
     try:
@@ -106,7 +106,9 @@ def run_stream(
             except queue.Empty:
                 continue
             oom |= "out of memory" in line.lower() or "outofmemoryerror" in line.lower()
-            tail.append(line[-500:])
+            # Native crashes print dozens of stack frames after the actual error message.
+            if line.strip() and not re.match(r"\s*frame #\d+:", line):
+                tail.append(line[:500])
             on_line(line)
         if proc.wait():
             hint = (

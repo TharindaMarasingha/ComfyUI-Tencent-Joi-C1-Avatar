@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+Installing 720p on Linux no longer stops with an NVFP4 error after the download. The worker uses W4A8, which it already fell back to during generation. The missing weights message now gives the exact command for the selected model.
+
 ## 0.3.2
 
 Fixed the crash about two minutes into every generation. ComfyUI's cudaMallocAsync memory setting was passed on to the worker, where it breaks Joi's CUDA graphs. The worker now ignores it.

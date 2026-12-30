@@ -195,6 +195,14 @@ class Tests(unittest.TestCase):
         with patch.dict(os.environ, host):
             self.assertFalse(host.keys() & self.rt.environment().keys())
 
+    def test_worker_uses_w4a8_unless_overridden(self):
+        name = "JOI_H3_352_50SERIES_NVFP4"
+        with patch.dict(os.environ):
+            os.environ.pop(name, None)
+            self.assertEqual(self.rt.environment()[name], "0")
+            os.environ[name] = "auto"
+            self.assertEqual(self.rt.environment()[name], "auto")
+
     def test_cancel_and_timeout(self):
         args = [sys.executable, "-uc", "import time;print('started');time.sleep(20)"]
         lines = []

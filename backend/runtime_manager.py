@@ -123,7 +123,8 @@ def diagnostics(rt: Runtime, check_models=True, *, details=None) -> tuple[str, l
         missing = data["missing"]
         if missing:
             message = (
-                f"{len(missing)} missing or incorrect weights. Run scripts/download_models.py. "
+                f"{len(missing)} missing or incorrect weights. On the ComfyUI machine, run "
+                f"python3 {ROOT / 'scripts/download_models.py'} --profile {rt.profile} and wait for it to finish. "
                 + ", ".join(missing[:4])
             )
             (errors if check_models else lines).append(message)

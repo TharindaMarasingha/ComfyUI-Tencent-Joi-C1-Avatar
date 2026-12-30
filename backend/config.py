@@ -67,6 +67,9 @@ class Runtime:
             PYTHONUTF8="1",
             JOI_HF_MIRROR="0",
         )
+        # Tencent's Linux install lacks the CUDA 13 cuBLASLt that NVFP4 needs. Generation falls back
+        # to W4A8 by itself, but asset preparation stops with an error unless W4A8 is chosen here.
+        env.setdefault("JOI_H3_352_50SERIES_NVFP4", "0")
         if offline:
             env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
             for key in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "HUGGINGFACE_TOKEN"):

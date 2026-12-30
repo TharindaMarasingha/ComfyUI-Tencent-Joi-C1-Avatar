@@ -1,0 +1,14 @@
+.git/
+.venv/
+.cache/
+.ruff_cache/
+**/__pycache__/
+configs/local.json
+*.log
+*.zip
+*.mp4
+*.wav
+*.pt
+*.gguf
+*.safetensors
+.env*

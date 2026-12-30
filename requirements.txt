@@ -1,0 +1,1 @@
+# Uses ComfyUI's existing dependencies. Install the separate worker via install_runpod.sh.

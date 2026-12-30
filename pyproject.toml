@@ -1,0 +1,23 @@
+[project]
+name = "comfyui-joi-avatar"
+version = "0.1.0"
+description = "ComfyUI nodes for isolated Tencent Joi C1-Avatar Turbo portrait and audio inference"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = []
+
+[tool.comfy]
+DisplayName = "ComfyUI-Joi-Avatar"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 105
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/probe.py" = ["E402"]
+"scripts/validate_comfy.py" = ["E402"]
+"tests/test_core.py" = ["E402"]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+Fixed the crash about two minutes into every generation. ComfyUI's cudaMallocAsync memory setting was passed on to the worker, where it breaks Joi's CUDA graphs. The worker now ignores it.
+
 ## 0.3.1
 
 The GPU check now uses the CUDA architecture and memory instead of card names, so RTX PRO Blackwell and other cards Tencent's code supports are accepted.

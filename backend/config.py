@@ -54,6 +54,10 @@ class Runtime:
             "PIP_USER",
             "PIP_PREFIX",
             "PIP_TARGET",
+            # ComfyUI sets cudaMallocAsync here. Joi runs Triton kernels while recording CUDA
+            # graphs, and that allocator's memory cannot be used until the graph is replayed.
+            "PYTORCH_CUDA_ALLOC_CONF",
+            "PYTORCH_ALLOC_CONF",
         ):
             env.pop(key, None)
         env.update(

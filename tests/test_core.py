@@ -187,6 +187,14 @@ class Tests(unittest.TestCase):
             self.assertEqual(redact("private_value"), "[redacted]")
             self.assertNotIn("HF_TOKEN", self.rt.environment())
 
+    def test_worker_ignores_comfyui_allocator(self):
+        host = {
+            "PYTORCH_CUDA_ALLOC_CONF": "backend:cudaMallocAsync",
+            "PYTORCH_ALLOC_CONF": "backend:cudaMallocAsync",
+        }
+        with patch.dict(os.environ, host):
+            self.assertFalse(host.keys() & self.rt.environment().keys())
+
     def test_cancel_and_timeout(self):
         args = [sys.executable, "-uc", "import time;print('started');time.sleep(20)"]
         lines = []

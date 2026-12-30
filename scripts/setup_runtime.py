@@ -231,7 +231,7 @@ def main(action="install"):
             "Worker dependencies or CUDA failed. Run --diagnose. "
             + str(info["errors"] + info["modules"])
         )
-    issue = hardware_error(info["name"], info["total_mib"], rt.profile)
+    issue = hardware_error(info["sm"], info["total_mib"], rt.profile)
     if issue:
         raise SystemExit(issue)
     if not opts.skip_models:

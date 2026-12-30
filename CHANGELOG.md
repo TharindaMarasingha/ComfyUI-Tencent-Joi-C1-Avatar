@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+The GPU check now uses the CUDA architecture and memory instead of card names, so RTX PRO Blackwell and other cards Tencent's code supports are accepted.
+
 ## 0.3.0
 
 Added a Model Loader node that replaces Runtime. Runtime stays registered as deprecated, so saved workflows still run. Renamed all nodes and the category to Tencent-Joi-C1-Avatar by Tharinda. Replaced install_runpod.sh with install.py, which ComfyUI-Manager runs automatically. It downloads Python 3.11 when missing and ignores the pip constraints in RunPod ComfyUI images, which blocked the worker's PyTorch. Voice Upload now has the same audio player and upload button as ComfyUI's Load Audio. Worker crash reports now show the error message instead of native stack frames.

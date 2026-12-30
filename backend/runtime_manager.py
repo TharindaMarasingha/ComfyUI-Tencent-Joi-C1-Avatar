@@ -34,15 +34,13 @@ def check_repo(rt: Runtime) -> None:
         )
 
 
-def hardware_error(name: str, total: int, profile: str) -> str:
+def hardware_error(sm: int, total: int, profile: str) -> str:
+    """Match Tencent's checks, which use the CUDA architecture (89 is RTX 4090, 120 is Blackwell)."""
     if profile == "recavsr720":
-        if not re.search(r"RTX\s*5090", name, re.I) or total < 31000:
-            return "recavsr720 requires RTX 5090 or 5090 D 32 GB. Choose sr528."
-    elif not (
-        (re.search(r"RTX\s*4090", name, re.I) and total >= 23000)
-        or (re.search(r"RTX\s*50\d\d", name, re.I) and total >= 15500)
-    ):
-        return "Use RTX 4090 24 GB or an RTX 50-series GPU with at least 16 GB."
+        if sm < 120 or total < 31000:
+            return "720p needs an RTX 5090 or another Blackwell GPU with at least 32 GB. Choose 540p."
+    elif not ((sm >= 89 and total >= 23000) or (sm >= 120 and total >= 15500)):
+        return "Use an RTX 4090 class GPU with 24 GB, or an RTX 50 / RTX PRO Blackwell GPU with at least 16 GB."
     return ""
 
 
@@ -119,7 +117,7 @@ def diagnostics(rt: Runtime, check_models=True, *, details=None) -> tuple[str, l
             errors.append("Re-run bootstrap install. Missing " + ", ".join(data["modules"]))
         errors.extend(data["errors"])
         if "name" in data:
-            problem = hardware_error(data["name"], data["total_mib"], rt.profile)
+            problem = hardware_error(data["sm"], data["total_mib"], rt.profile)
             if problem:
                 errors.append(problem)
         missing = data["missing"]

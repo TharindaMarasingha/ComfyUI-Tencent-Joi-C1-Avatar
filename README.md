@@ -14,9 +14,9 @@ Upload a portrait and a voice recording, generate a talking avatar with Tencent 
 
 | Profile | Output for a landscape portrait | Target hardware per upstream |
 | --- | --- | --- |
-| sr528, default | 960 × 528, 540p class with QuickSRNet | RTX 4090 24 GB or RTX 50 series ≥16 GB |
+| sr528, default | 960 × 528, 540p class with QuickSRNet | RTX 4090 24 GB, or RTX 50 / RTX PRO Blackwell ≥16 GB |
 | h3only352 | 640 × 352 native | Same |
-| recavsr720 | 1280 × 720 with ReCaVSR-5B | RTX 5090 or 5090 D 32 GB |
+| recavsr720 | 1280 × 720 with ReCaVSR-5B | RTX 5090, or another Blackwell GPU ≥32 GB |
 
 Portrait orientation reverses dimensions. Square inputs use the short edge. The [model card](https://huggingface.co/tencent/Joi-C1-Avatar) reports generation throughput separately from playback. This revision encodes at 24 fps. We measure the file clock via ffprobe and retain the original H.264/AAC MP4.
 

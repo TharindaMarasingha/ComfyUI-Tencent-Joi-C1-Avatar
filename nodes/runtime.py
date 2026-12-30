@@ -27,7 +27,7 @@ class JoiAvatarModelLoader:
                 "model": (
                     list(MODELS),
                     {
-                        "tooltip": "Auto uses the model chosen at installation. 720p requires an RTX 5090 32 GB."
+                        "tooltip": "Auto uses the model chosen at installation. 720p needs a Blackwell GPU with 32 GB, such as RTX 5090."
                     },
                 ),
                 "device": (
@@ -92,7 +92,7 @@ class JoiAvatarRuntime:
                 "resolution_profile": (
                     ["auto", *PROFILES],
                     {
-                        "tooltip": "Auto follows installation. sr528 is 540p class, recavsr720 requires 5090 32 GB."
+                        "tooltip": "Auto follows installation. sr528 is 540p class, recavsr720 needs a Blackwell GPU with 32 GB, such as RTX 5090."
                     },
                 ),
                 "memory_mode": (

@@ -162,10 +162,15 @@ class Tests(unittest.TestCase):
             self.assertIn("avatar.pt", diagnostics(self.rt)[0])
 
     def test_hardware(self):
-        self.assertTrue(hardware_error("RTX 4090", 24564, "recavsr720"))
-        self.assertFalse(hardware_error("NVIDIA GeForce RTX 5090 D", 32000, "recavsr720"))
-        self.assertFalse(hardware_error("RTX 5080", 16000, "sr528"))
-        self.assertTrue(hardware_error("RTX 5070", 12000, "sr528"))
+        self.assertTrue(hardware_error(89, 24564, "recavsr720"))
+        self.assertFalse(hardware_error(120, 32000, "recavsr720"))
+        self.assertFalse(hardware_error(120, 16000, "sr528"))
+        self.assertTrue(hardware_error(120, 12000, "sr528"))
+        self.assertFalse(hardware_error(89, 24082, "sr528"))
+        self.assertTrue(hardware_error(86, 24564, "sr528"))
+        # RTX PRO 5000 Blackwell
+        self.assertFalse(hardware_error(120, 48403, "sr528"))
+        self.assertFalse(hardware_error(120, 48403, "recavsr720"))
 
     def test_failure(self):
         lines = []

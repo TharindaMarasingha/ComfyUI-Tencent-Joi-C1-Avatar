@@ -1,3 +1,5 @@
+<img width="500" height="500" alt="Red and White Video Centric Coming Soon Instagram Post" src="https://github.com/user-attachments/assets/83951424-46d4-4110-899e-7746d66cf3e7" />
+
 # ComfyUI Tencent Joi C1-Avatar
 
 **Turn one photo and one voice recording into a talking video, inside ComfyUI.**

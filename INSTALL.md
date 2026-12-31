@@ -1,85 +1,128 @@
-# Installation
+# Installation guide
 
-Review [third-party terms](THIRD_PARTY_NOTICES.md) before choosing a pod region. Use an existing Ubuntu x86_64 GPU pod and persistent /workspace storage. Confirm that the account running ComfyUI can read the checkout and models and write to the output and compiler cache directories. Use the same account for installation and execution where possible.
+The [README](README.md#2-install) has the short version. This page covers RunPod setup, options, adding models and manual installation.
 
-## RunPod
+## Set up a RunPod pod
 
-Install through ComfyUI-Manager with this repository's Git URL. Manager runs install.py after requirements.txt. By hand, put the folder in ComfyUI/custom_nodes and run these there with ComfyUI's Python.
+1. Read the [third-party terms](THIRD_PARTY_NOTICES.md) first, because they affect which region you can use.
+2. Create a **network volume** of at least 150 GB. It keeps the installation and models when you stop the pod.
+3. Choose a supported GPU, such as an RTX 4090, RTX 5090 or RTX PRO 5000 Blackwell.
+4. In the pod filters, choose **CUDA 12.8** or newer.
+5. Choose a ComfyUI template and attach the volume at `/workspace`.
+6. When the pod is running, open its terminal and check the GPU and disk:
 
 ```bash
 nvidia-smi
 df -h /workspace
-python -m pip install -r requirements.txt
-python install.py --dry-run
-python install.py
 ```
 
-Automatic discovery checks the folders above this one, /workspace/ComfyUI and /workspace/runpod-slim/ComfyUI. On a 5090, this command selects a custom location and the optional 720p profile.
+## Install
+
+Run these with the Python that starts ComfyUI. On the RunPod ComfyUI template used for testing, that is `/workspace/runpod-slim/ComfyUI/.venv-cu128/bin/python`.
 
 ```bash
-python install.py \
-  --comfy-path /workspace/runpod-slim/ComfyUI \
-  --runtime-path /workspace/joi-runtime/Joi-C1-Avatar \
-  --model-path /workspace/runpod-slim/ComfyUI/models/joi_avatar \
-  --profile recavsr720
+cd /workspace/runpod-slim/ComfyUI/custom_nodes
+git clone https://github.com/TharindaMarasingha/ComfyUI-Tencent-Joi-C1-Avatar
+cd ComfyUI-Tencent-Joi-C1-Avatar
+../../.venv-cu128/bin/python -m pip install -r requirements.txt
+../../.venv-cu128/bin/python install.py
 ```
 
-| Option | Effect |
+When you see `CLI checks passed`, restart ComfyUI and refresh the browser.
+
+If Git, FFmpeg or a compiler is missing, add `--install-prereqs` to the last command. This needs root on Ubuntu or Debian.
+
+### What the installer does
+
+1. Finds your ComfyUI folder.
+2. Downloads Tencent's code, pinned to one tested version, to `/workspace/joi-runtime/Joi-C1-Avatar`.
+3. Creates a separate Python 3.11 environment for it. If your machine has no Python 3.11, the installer downloads one with [uv](https://docs.astral.sh/uv/concepts/python-versions/).
+4. Downloads the models to `ComfyUI/models/joi_avatar` and checks them.
+
+It doesn't change ComfyUI's own packages, replace the NVIDIA driver or restart anything. You can run it again safely, because finished downloads are kept.
+
+### If you don't use RunPod
+
+The default folder is under `/workspace`. On another Linux machine, choose a folder you can write to:
+
+```bash
+python install.py --runtime-path ~/joi-runtime/Joi-C1-Avatar
+```
+
+Use the same user account to install and to run ComfyUI.
+
+## Add another model
+
+352p and 540p are installed by default. To add 720p, run this in the node folder, then choose 720p in the Model Loader:
+
+```bash
+python3 scripts/download_models.py --profile recavsr720
+```
+
+| Model in ComfyUI | Name in commands | Size of a full download |
+| --- | --- | --- |
+| 540p | `sr528` | 89 GiB |
+| 352p | `h3only352` | 89 GiB |
+| 720p | `recavsr720` | 100 GiB |
+
+The models share most of their files, so adding 720p to an existing installation downloads only about 10 GiB. If you installed only 720p, run the same command with `sr528` to add 540p.
+
+To check every file, which takes a few minutes, run `python3 scripts/download_models.py --verify-only`.
+
+## Installer options
+
+| Option | What it does |
 | --- | --- |
-| --install-prereqs | Allow apt to install missing Git, FFmpeg and compiler packages as root. No driver replacement |
-| --dry-run | Read-only discovery and plan when checkout already exists. No clone or package installation |
-| --skip-models | Install and check runtime only. Prepare assets later |
-| --existing | Reuse existing pinned checkout and interpreter without pip or clone. Combine with --verify-only to avoid downloading |
-| --diagnose | Read-only dependency, inventory and device checks |
-| --profile | sr528, h3only352 or recavsr720. Prepares only the chosen profile |
-| --device | Visible index such as cuda:0 for installer checks and Model Loader auto selection. JOI_DEVICE overrides the saved choice |
+| `--profile` | Model to install: `sr528`, `h3only352` or `recavsr720` |
+| `--comfy-path` | Your ComfyUI folder, if it isn't found automatically |
+| `--runtime-path` | Where to put Tencent's code and its Python environment |
+| `--model-path` | Where to put the models |
+| `--device` | GPU to use, such as `cuda:0` |
+| `--install-prereqs` | Installs missing Git, FFmpeg and compiler packages with apt |
+| `--dry-run` | Shows what would happen without changing anything |
+| `--diagnose` | Checks the installation without changing anything |
+| `--skip-models` | Installs everything except the models |
+| `--existing` | Uses a Tencent checkout you already installed |
+| `--verify-only` | Checks the models without downloading them |
 
-A successful install writes configs/local.json and links the source folder into ComfyUI unless installed there already. Re-running reuses assets and checks hashes. It never force-resets a checkout, replaces an existing custom node folder or restarts services.
+The installer saves your choices in `configs/local.json`. These environment variables override them:
 
-The worker needs CPython 3.11. The installer uses JOI_PYTHON311 if set, then python3.11 from PATH, and otherwise downloads one with [uv](https://docs.astral.sh/uv/concepts/python-versions/) into the python folder beside the runtime, for example /workspace/joi-runtime/python.
+| Variable | Meaning |
+| --- | --- |
+| `COMFYUI_PATH` | ComfyUI folder |
+| `JOI_RUNTIME_PATH` | Tencent's code |
+| `JOI_MODEL_ROOT` | Models |
+| `JOI_PROFILE` | Default model |
+| `JOI_DEVICE` | Default GPU |
+| `JOI_PYTHON` | Python environment that runs Joi |
+| `JOI_PYTHON311` | Python 3.11 used to create that environment |
+| `JOI_TIMEOUT_SECONDS` | Time limit for one video. The default is 7200 |
 
-Keep the base interpreter on persistent storage or use the same pod image when resuming. The worker venv depends on it.
+## Download problems
 
-## Manual setup
+The model files are public and normally need no login. If Hugging Face asks for one, set `HF_TOKEN` only while downloading. Never put a token in a prompt, a workflow or a settings file.
 
-Install the adapter itself directly under the existing custom_nodes directory or run the final linking step from its persistent source. Keep ComfyUI's interpreter unchanged. Use a fresh runtime path for the initial clone.
+After a network failure, run the same command again. Keep the hidden `.cache` folder inside the model folder, because it can hold partial downloads.
+
+## Manual installation
+
+Use this only if the installer doesn't work for you. It needs Python 3.11.
 
 ```bash
-export COMFYUI_PATH=/workspace/ComfyUI
+export COMFYUI_PATH=/workspace/runpod-slim/ComfyUI
 export JOI_RUNTIME_PATH=/workspace/joi-runtime/Joi-C1-Avatar
 export JOI_MODEL_ROOT="$COMFYUI_PATH/models/joi_avatar"
 export JOI_PROFILE=sr528
 export JOI_HF_MIRROR=0
+export JOI_H3_352_50SERIES_NVFP4=0
+unset PIP_CONSTRAINT PIP_BUILD_CONSTRAINT
 git clone --no-checkout https://github.com/Tencent/Joi-C1-Avatar.git "$JOI_RUNTIME_PATH"
 cd "$JOI_RUNTIME_PATH"
 git checkout --detach cf860e43271218f5876c626d09df2a1dc807246a
-python3.11 skills/setup-joi-avatar-turbo/scripts/bootstrap.py plan --scope upload --profile "$JOI_PROFILE"
 python3.11 skills/setup-joi-avatar-turbo/scripts/bootstrap.py install --scope upload --profile "$JOI_PROFILE"
-source .venv/bin/activate
-python run.py assets prepare --scope upload --profile "$JOI_PROFILE"
-python run.py assets verify --scope upload --profile "$JOI_PROFILE"
-deactivate
-cd /workspace/ComfyUI-Joi-Avatar
-python install.py --existing --verify-only
+.venv/bin/python run.py assets prepare --scope upload --profile "$JOI_PROFILE"
+cd "$COMFYUI_PATH/custom_nodes/ComfyUI-Tencent-Joi-C1-Avatar"
+python3 install.py --existing --verify-only
 ```
 
-If you already have the official runtime, set the three paths above and run only the final installer command from this adapter. Set JOI_PYTHON to the absolute path of an alternate dedicated 3.11 interpreter if needed. The bootstrap-managed venv always lives inside Tencent's checkout. COMFYUI_PATH, JOI_RUNTIME_PATH, JOI_MODEL_ROOT, JOI_PROFILE and JOI_PYTHON override saved settings. JOI_PYTHON311 selects the base installer interpreter. JOI_TIMEOUT_SECONDS sets the offline job timeout, default 7200. ComfyUI's configured output directory determines the output root.
-
-## Model preparation
-
-```bash
-cd /workspace/ComfyUI-Joi-Avatar
-python3 scripts/download_models.py
-python3 scripts/download_models.py --verify-only
-python3 scripts/verify_installation.py
-```
-
-Use Python 3.10+ for the adapter's helper scripts. For a second profile pass --profile recavsr720 to download_models.py, then choose the 720p model in Model Loader. Use --profile sr528 to add QuickSRNet after a 720-only setup.
-
-The [official upload preparer](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/docs/weights.md) downloads Tencent files, H3 assets and vision shard, converts the Unsloth GGUF layer cache, and prepares profile-specific SR. It verifies SHA-256 against scripts/turbo_assets.json and probes CUDA. A recognized legacy TAEH3 may be upgraded by the official preparer. Back up custom files first. The plan estimates missing assets and converted layers. It excludes pip, compiler caches and working space.
-
-Public files normally need no token. For restricted access run the worker venv's `hf auth login` interactively or supply HF_TOKEN through a secret manager only during preparation. Do not paste tokens into prompts or configuration files. The adapter disables automatic third-party mirror fallback. Avoid credentials in endpoint URLs. Rerun preparation after a network failure and retain the model directory including its hidden download cache. The hub client can resume where supported. Valid final assets are reused. Offline generation uses local files and does not run preparation.
-
-## Registry and Manager
-
-Install the source with Manager's Git workflow once a trusted remote exists, or extract into custom_nodes. The empty host requirements file is intentional. Run the separate installer manually. This source has no published identity. Before [Registry publication](https://docs.comfy.org/registry/specifications), add the real Repository URL under [project.urls] and assigned PublisherId under [tool.comfy] in pyproject.toml. Use a clean source checkout and review subprocess handling and the archive exclusions with the Registry scanner. No upload or publication is performed here.
+Two of these lines matter on RunPod. `unset PIP_CONSTRAINT` removes a RunPod setting that blocks Joi's PyTorch version. `JOI_H3_352_50SERIES_NVFP4=0` avoids a check that fails on Linux with Blackwell GPUs.

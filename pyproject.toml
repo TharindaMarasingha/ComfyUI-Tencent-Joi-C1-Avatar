@@ -1,14 +1,17 @@
 [project]
 name = "comfyui-joi-avatar"
-version = "0.3.3"
+version = "0.3.4"
 description = "ComfyUI nodes for isolated Tencent Joi C1-Avatar Turbo portrait and audio inference"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 readme = "README.md"
 dependencies = []
 
+[project.urls]
+Repository = "https://github.com/TharindaMarasingha/ComfyUI-Tencent-Joi-C1-Avatar"
+
 [tool.comfy]
-DisplayName = "ComfyUI-Joi-Avatar"
+DisplayName = "Tencent-Joi-C1-Avatar by Tharinda"
 
 [tool.ruff]
 target-version = "py310"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+Rewrote the README, installation and troubleshooting guides for new users. Fixed Decode Frames, and with it the upscale workflow, on ComfyUI versions without video cropping such as 0.35.0.
+
 ## 0.3.3
 
 Installing 720p on Linux no longer stops with an NVFP4 error after the download. The worker uses W4A8, which it already fell back to during generation. The missing weights message now gives the exact command for the selected model.

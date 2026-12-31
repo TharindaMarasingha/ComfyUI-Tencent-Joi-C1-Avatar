@@ -1,86 +1,169 @@
-# ComfyUI-Joi-Avatar
+# ComfyUI Tencent Joi C1-Avatar
 
-Upload a portrait and a voice recording, generate a talking avatar with Tencent Joi C1-Avatar Turbo, then preview and save an MP4. All nodes are under **Tencent-Joi-C1-Avatar-by Tharinda**. Powered by MiniMax H3.
+**Turn one photo and one voice recording into a talking video, inside ComfyUI.**
 
-**Status** · CPU validation completed against the pinned source and ComfyUI 0.50.0. Linux installation, CUDA inference, visual quality, lip sync and sustained performance still require GPU testing. See [validation results](TESTING.md).
+This node pack runs [Tencent Joi C1-Avatar Turbo](https://huggingface.co/tencent/Joi-C1-Avatar). You upload a portrait and an audio clip, press Run, and get an MP4 with lip movement and sound. Made by Tharinda. Powered by MiniMax H3.
 
-**Check deployment rights first.** The [H3 agreement](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/LICENSE-Model.txt) excludes the EU, UK, Republic of Korea and US and also restricts outputs. Check the pod region, your location, distribution and commercial terms. Read [third-party notices](THIRD_PARTY_NOTICES.md). Use portraits and recordings with permission and label AI-generated exports.
+```mermaid
+flowchart LR
+    L[Model Loader] --> G[Generate]
+    I[Image Upload] --> G
+    V[Voice Upload] --> G
+    P["Motion Prompt (optional)"] -.-> G
+    G --> S[Save Video]
+```
 
-## What you need
+> [!IMPORTANT]
+> **Read the license before you start.** The [MiniMax H3 agreement](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/LICENSE-Model.txt) excludes the EU, the UK, South Korea and the US, and it also limits how you use the videos. Check your own location, your server's region and your audience. See [third-party terms](THIRD_PARTY_NOTICES.md).
 
-- Existing Linux x86_64 ComfyUI with core Load Audio, VIDEO, Create Video and Save Video. The adapter uses the host's existing torch, NumPy, Pillow and PyAV.
-- One supported NVIDIA GPU and a driver exposing CUDA 12.8 or later. Use an Ubuntu image with glibc ≥2.32, Git, a compiler, FFmpeg and ffprobe. The installer downloads CPython 3.11 for the separate worker if needed.
-- Persistent storage. Tencent's fresh upload plan estimates **89.44 GiB** for sr528 or **99.53 GiB** for recavsr720. Budget additional space for dependencies, download caches, compilation and output. A practical starting allocation is 150 GiB free. Allow substantial system RAM for CPU prompt conditioning and the Qwen layer cache.
+## 1. Check that your machine can run it
 
-| Profile | Output for a landscape portrait | Target hardware per upstream |
+| You need | Details |
+| --- | --- |
+| **Linux** | 64-bit Ubuntu, such as a RunPod ComfyUI pod. Windows and Mac are not supported. |
+| **A supported NVIDIA GPU** | See the next table. |
+| **NVIDIA driver** | CUDA 12.8 or newer. Run `nvidia-smi` to see the version. |
+| **150 GB of free disk** | The models alone take about 90 GB, or 100 GB with 720p. |
+| **System RAM** | Tested with 50 GB. Smaller amounts are untested. |
+| **A recent ComfyUI** | Tested with 0.35.0. |
+
+| GPU | 352p | 540p | 720p |
+| --- | --- | --- | --- |
+| RTX PRO 5000 Blackwell 48 GB | Tested | Tested | Tested |
+| RTX 5090, or another Blackwell card with 32 GB or more | Yes | Yes | Yes |
+| RTX 50 series or RTX PRO Blackwell with 16 GB or more | Yes | Yes | No |
+| RTX 4090 24 GB | Yes | Yes | No |
+| RTX 3090, A40, A100 and other older cards, AMD | No | No | No |
+
+"Yes" means Tencent's code supports the card, but no finished video has been confirmed with this node pack yet. An RTX 4090 crashed on versions before 0.3.2 and has not been retested since the fix.
+
+> [!WARNING]
+> **On RunPod, attach a network volume at `/workspace`.** Without one, stopping the pod deletes the installation and all the models.
+
+## 2. Install
+
+Open a terminal on the machine that runs ComfyUI. On RunPod, use JupyterLab or the web terminal. These commands match the RunPod ComfyUI template:
+
+```bash
+cd /workspace/runpod-slim/ComfyUI/custom_nodes
+git clone https://github.com/TharindaMarasingha/ComfyUI-Tencent-Joi-C1-Avatar
+cd ComfyUI-Tencent-Joi-C1-Avatar
+../../.venv-cu128/bin/python -m pip install -r requirements.txt
+../../.venv-cu128/bin/python install.py
+```
+
+If your ComfyUI is somewhere else, change the first path, and replace `../../.venv-cu128/bin/python` with the Python that starts your ComfyUI.
+
+The installer downloads about 90 GB, so give it time. **It is finished when you see `CLI checks passed`.** Then restart ComfyUI and refresh your browser.
+
+- **It stopped halfway?** Run the last command again. Finished downloads are kept.
+- **Your ComfyUI is safe.** Joi gets its own separate Python environment, so your ComfyUI packages are not changed.
+- **Prefer ComfyUI-Manager?** Choose **Install via Git URL** and paste this repository's address. Manager then runs the same installer. Some Manager security settings block this option. If yours does, use the commands above.
+
+More options are in the [installation guide](INSTALL.md).
+
+## 3. Make your first video
+
+1. Download [basic_avatar.json](workflows/basic_avatar.json) and drag it onto the ComfyUI canvas.
+2. In **Image Upload**, choose a portrait photo.
+3. In **Voice Upload**, choose a short voice clip. Start with 5 to 10 seconds.
+4. Leave **Model Loader** as it is.
+5. Press **Run**.
+
+The video appears in the **Save Video** node. The file is saved in `ComfyUI/output/joi_avatar/exports/`.
+
+**How long does it take?** These are the times for a 5.9 second video on an RTX PRO 5000 Blackwell:
+
+| Size | Total time | GPU memory used |
 | --- | --- | --- |
-| sr528, default | 960 × 528, 540p class with QuickSRNet | RTX 4090 24 GB, or RTX 50 / RTX PRO Blackwell ≥16 GB |
-| h3only352 | 640 × 352 native | Same |
-| recavsr720 | 1280 × 720 with ReCaVSR-5B | RTX 5090, or another Blackwell GPU ≥32 GB |
+| 540p | 2 min 11 s | 15 GB |
+| 720p, first run | 6 min 27 s | 26 GB |
 
-Portrait orientation reverses dimensions. Square inputs use the short edge. The [model card](https://huggingface.co/tencent/Joi-C1-Avatar) reports generation throughput separately from playback. This revision encodes at 24 fps. We measure the file clock via ffprobe and retain the original H.264/AAC MP4.
+At 720p the progress bar stays near 19% for several minutes while the model is compiled. That is normal, so don't cancel it.
 
-## Quick install on RunPod
+## Choose the video size
 
-**ComfyUI-Manager:** choose Install via Git URL and paste this repository's URL. Manager installs requirements.txt and then runs install.py, which sets up Joi and downloads the models. This takes a while. Follow the ComfyUI log, then restart ComfyUI.
+Pick the model in the **Model Loader** node.
 
-**By hand:** put this folder in ComfyUI/custom_nodes and use ComfyUI's Python.
+| Model | Portrait video | Landscape video | Installed by default |
+| --- | --- | --- | --- |
+| Joi-C1-Avatar-Turbo 352p | 352 × 640 | 640 × 352 | Yes |
+| **Joi-C1-Avatar-Turbo 540p** | 528 × 960 | 960 × 528 | Yes |
+| Joi-C1-Avatar-Turbo 720p | 720 × 1280 | 1280 × 720 | No |
+
+`auto (installed model)` uses the size chosen during installation, which is normally 540p. All videos are 24 fps.
+
+**To add 720p**, run this in the node folder. It downloads another 10 GB:
+
+```bash
+python3 scripts/download_models.py --profile recavsr720
+```
+
+## Get better results
+
+- **Photo:** use a sharp, well-lit face looking at the camera. The limit is 32 megapixels, and the long side can be at most 3 times the short side.
+- **Voice:** use clear speech without music or noise. The limit is 10 minutes, but only short clips have been tested.
+- **Motion prompt:** write one or two simple sentences, such as "The presenter looks into the camera and smiles gently while speaking." Ask for one or two movements per 5 seconds.
+- **Try it short first.** Check a 5 second clip before you make a long one.
+
+Tencent has a longer [prompt guide](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/docs/prompts.md).
+
+## Ready-made workflows
+
+| Workflow | Use it for |
+| --- | --- |
+| [Basic](workflows/basic_avatar.json) | Your first video. You write the prompt yourself. |
+| [UGC creator](workflows/ugc_avatar.json) | A relaxed, social media style. |
+| [Presenter](workflows/presenter_avatar.json) | A professional speaking style. |
+| [Upscale](workflows/upscale_avatar.json) | Doubles the size of the first 24 frames. An example to build on, not for full videos. |
+
+## The nodes
+
+Find them in the node menu under **Tencent-Joi-C1-Avatar-by Tharinda**. Every name starts with "Tencent-Joi-C1-Avatar" and ends with "by Tharinda".
+
+| Node | What it does |
+| --- | --- |
+| Model Loader | Chooses the video size, the GPU and the memory mode. Set `memory_mode` to `unload` if other ComfyUI models are using your GPU memory. |
+| Image Upload | Loads a JPEG, PNG, WebP, BMP or TIFF photo. |
+| Voice Upload | Loads and plays an MP3, WAV, FLAC, M4A, AAC, Ogg, Opus, WebM, AIFF or WMA file. |
+| Motion Prompt | Offers 11 ready-made speaking styles. You can add your own instructions. |
+| Generate | Makes the video. |
+| Save Video | Saves the MP4 and shows a preview. |
+| Decode Frames | Turns part of a video into images and matching audio for other nodes, up to 512 frames at a time. |
+| Diagnostics | Checks the installation and prints a report. |
+
+## If something goes wrong
+
+| Message or problem | What to do |
+| --- | --- |
+| `Joi is not installed` | Run the last command from [step 2](#2-install) again and wait for `CLI checks passed`. |
+| `missing or incorrect weights` | The models are missing or still downloading. Run the command shown in the message. |
+| `Use an RTX 4090 class GPU…` or `720p needs an RTX 5090…` | Your GPU can't run that size. Choose a smaller one or another GPU. |
+| `Only … MiB free` | Set `memory_mode` to `unload`, or close other programs using the GPU. |
+| `cannot be accessed from Triton` | Your version is older than 0.3.2. [Update the node pack](#update). |
+| The nodes don't appear | Restart ComfyUI, then refresh the browser. |
+
+There is more in the [troubleshooting guide](TROUBLESHOOTING.md). If you [open an issue](https://github.com/TharindaMarasingha/ComfyUI-Tencent-Joi-C1-Avatar/issues), include your GPU model and the full error text. Remove private file names and prompts first.
+
+## Update
 
 ```bash
 cd /workspace/runpod-slim/ComfyUI/custom_nodes/ComfyUI-Tencent-Joi-C1-Avatar
-python -m pip install -r requirements.txt
-python install.py
+git pull
 ```
 
-Wait for `CLI checks passed`, then restart ComfyUI. If the installer stops, run `python install.py` again. It keeps finished downloads. Joi runs in its own Python 3.11 environment, so ComfyUI's packages stay unchanged. Attach a network volume at /workspace, or stopping the pod deletes the install and the models.
+Then restart ComfyUI. The models stay in place. The [changelog](CHANGELOG.md) lists what is new.
 
-See [INSTALL.md](INSTALL.md) for options and manual setup. No weights download on ComfyUI startup.
+## Uninstall
 
-## First video
+Delete the node folder from `custom_nodes` and restart ComfyUI. To free the disk space too, delete `/workspace/joi-runtime` and `ComfyUI/models/joi_avatar`. Your finished videos stay in `ComfyUI/output/joi_avatar`.
 
-1. Drag [basic_avatar.json](workflows/basic_avatar.json) onto the canvas. Use **Tencent-Joi-C1-Avatar Image Upload by Tharinda** to select a portrait and **Tencent-Joi-C1-Avatar Voice Upload by Tharinda** to choose a short MP3 or WAV. Replace both example filenames.
-2. Leave the Model Loader at its defaults. Enter a short prompt such as “The presenter looks into the camera and smiles gently while speaking.”
-3. Queue the graph. Expect separate conditioning, warmup and generation phases. Use ComfyUI's interrupt control to cancel.
-4. Inspect the **Tencent-Joi-C1-Avatar Save Video by Tharinda** preview and listen to the result. The node writes a uniquely named MP4 to `output/joi_avatar/exports/` on the ComfyUI host. The original stays under `output/joi_avatar/<job>/` alongside worker.log, upstream.json and info.json.
+## Use it responsibly
 
-For a new graph, connect the Image Upload, Voice Upload and Model Loader outputs to Generate. Connect Generate's VIDEO to Save Video. The soundtrack is already embedded. Existing graphs using ComfyUI's core loaders and saver remain compatible, as do graphs with the old Runtime node, which is now hidden from the menu.
+Only use photos and voices you have permission to use. Tell viewers that the video is AI-generated, and don't use it to impersonate or mislead anyone.
 
-## Nodes
+## License and credits
 
-| Node | Inputs and behavior | Outputs |
-| --- | --- | --- |
-| Tencent-Joi-C1-Avatar Image Upload by Tharinda | Upload a JPEG, PNG, WebP, BMP or TIFF. Honors phone orientation and composites transparency on white. | RGB IMAGE |
-| Tencent-Joi-C1-Avatar Voice Upload by Tharinda | Upload MP3, WAV, FLAC, M4A, AAC, Ogg, Opus, WebM, AIFF or WMA. Uses the first audio track. Play the clip in the node before generating. | AUDIO |
-| Tencent-Joi-C1-Avatar Save Video by Tharinda | Connect VIDEO and choose a filename prefix without a directory or extension. Saves an MP4 with preview and reuses compatible streams. | Saved VIDEO, absolute video_path |
-| Tencent-Joi-C1-Avatar Model Loader by Tharinda | Pick the model, GPU and memory mode. Auto uses the model chosen at installation. 540p, 352p and 720p share one Tencent checkpoint with different output stages. Paths come from the installer, and weights load when Generate runs. | model |
-| Tencent-Joi-C1-Avatar Generate by Tharinda | One RGB-compatible IMAGE, one mono/stereo AUDIO and the loaded model. Optional prompt, filename prefix and per-job profile. Each execution creates a new job. | File-backed VIDEO, original AUDIO, absolute path, JSON metrics, playback fps |
-| Tencent-Joi-C1-Avatar Decode Frames by Tharinda | Original generated VIDEO or absolute MP4 path within output/joi_avatar. Zero-based offset and up to 512 frames with a 1 GiB decoded batch limit. | Float BHWC IMAGE, stereo segment AUDIO, fps, count |
-| Tencent-Joi-C1-Avatar Motion Prompt by Tharinda | Pick a preset, optionally replace its wording and append details. Custom starts empty. | STRING |
-| Tencent-Joi-C1-Avatar Diagnostics by Tharinda | Run by itself or connect the Model Loader. Prints the report to the server console. Connect a text viewer for canvas display. | STRING |
+The code in this repository is under the [MIT license](LICENSE). The models are not: they come from Tencent, MiniMax, Qwen and others under [their own terms](THIRD_PARTY_NOTICES.md).
 
-Use a single image ≤32 megapixels with aspect ratio ≤3:1. Voice Upload preserves mono and stereo, mixes additional channels to stereo and limits recordings to 600 seconds. Codec availability depends on the host PyAV build. Uploaded originals remain in ComfyUI's input directory.
-
-The adapter writes 24-bit WAV preserving the input rate. Tencent internally converts to 32 kHz stereo and aligns to at least 22 frames, then 17n+5 frames. A short padded tail is expected. Generate returns the audio it received. Decode returns audio from the selected video range.
-
-## Workflows and prompts
-
-- [Friendly UGC creator](workflows/ugc_avatar.json) uses an editable prompt and the built-in save preview. Try “The creator raises an eyebrow and leans forward slightly.”
-- [Presenter](workflows/presenter_avatar.json) uses a professional speaking preset. Try “The presenter pauses and makes one small open-palm gesture.”
-- [External upscale](workflows/upscale_avatar.json) connects core ImageScaleBy and CreateVideo to Tencent-Joi-C1-Avatar Save Video by Tharinda after decoding the **first 24 frames**. Increase the count for a short clip within the RAM limit. The supplied 2× Lanczos operation doubles both dimensions. For exact 1080p or 4K, use a separate aspect-aware crop or pad and resize stage, or a suitable external video upscaler. A 2× 528p frame is 1056p.
-- VideoHelperSuite is optional. Its video combine workflow can consume the decoded images, matching audio and fps. None of these graphs requires it.
-
-Follow the [official prompt guide](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/docs/prompts.md). Start with one or two natural sentences and one or two actions per five seconds. Keep background, clothing and framing consistent. The singing preset describes motion for an authorized vocal track. No prompt guarantees identity consistency.
-
-## Performance and limitations
-
-Each job uses Tencent's upload encoder followed by its 44-layer worker, preserving attention, W4A8 and automatic NVFP4 routing. A Linux lock serializes access by rejecting concurrent jobs on the same GPU within a shared lock namespace. Other containers and unrelated GPU programs can still use VRAM. Select **unload** to evict ComfyUI models across all devices before inference. The default preserves resident models. Prefer sr528 on constrained cards.
-
-The adapter sends the whole recording in one invocation. The pinned upload code caps input at 600 seconds. Duration, RAM use, identity consistency and GPU stability at that limit are untested. Warmup includes a full pass. No independent clip stitching, persistent service or seed control is provided. Use [troubleshooting](TROUBLESHOOTING.md) for memory errors, installation issues and diagnostics.
-
-## Maintenance
-
-For updates, stop queuing jobs, back up configs/local.json, update the adapter from your trusted source and review [CHANGELOG.md](CHANGELOG.md). Run the installer again. If the pinned revision changes, install it into a fresh runtime directory and point to the existing asset store after checking compatibility. Existing checkouts at another revision are rejected.
-
-To uninstall, stop using the nodes and remove the ComfyUI custom_nodes link or installed package. Restart ComfyUI. The dedicated runtime, model directory, compiler caches and generated outputs remain. Remove them separately only if unshared and no longer needed.
-
-[Architecture and dependencies](ARCHITECTURE.md) · [Installation](INSTALL.md) · [Testing](TESTING.md) · [MIT adapter license](LICENSE) · [Third-party terms](THIRD_PARTY_NOTICES.md)
+For developers: [how it works](ARCHITECTURE.md) · [test results](TESTING.md)

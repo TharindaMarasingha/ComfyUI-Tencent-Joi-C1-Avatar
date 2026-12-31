@@ -53,7 +53,9 @@ class JoiAvatarDecodeFrames:
 
             if video_path or not isinstance(video, InputImpl.VideoFromFile):
                 raise ValueError("Connect only the original Joi VIDEO or supply its path.")
-            if any(video.get_active_trim_window()) or video.get_active_crop_rect() is not None:
+            # ComfyUI 0.35 has no video cropping, so the method is missing there.
+            crop = getattr(video, "get_active_crop_rect", lambda: None)()
+            if any(video.get_active_trim_window()) or crop is not None:
                 raise ValueError(
                     "Connect the untrimmed, uncropped original and use start_frame and frame_count."
                 )

@@ -1,6 +1,22 @@
-# Validation record
+# Test results
 
-Source review and CPU checks were performed on a Windows host with CPython 3.14.3, torch 2.12.0+cpu, FFmpeg, ffprobe and a separate ComfyUI validation environment. No NVIDIA device was exposed. The host Python version used for adapter tests differs from the required 3.11 worker.
+## GPU tests
+
+Run on 30 December 2026 on a RunPod pod with an RTX PRO 5000 Blackwell 48 GB, 50 GB of RAM and ComfyUI 0.35.0. The input was one portrait and a 5.3 second voice clip. Joi pads the end, so the videos are 5.9 seconds long.
+
+| Model | Result | Total time | Peak GPU memory |
+| --- | --- | --- | --- |
+| 352p | Completed from the ComfyUI interface | Not recorded | 15 GB |
+| 540p | Completed, 528 × 960, 24 fps | 2 min 11 s | 15 GB |
+| 720p | Completed, 720 × 1280, 24 fps | 6 min 27 s on the first run | 26 GB |
+
+The 540p and 720p files had sound that matched the video length. Neither had black or frozen sections.
+
+**Not tested yet:** any other GPU, clips longer than 6 seconds, landscape and square photos, lip sync and visual quality scores, and one uninterrupted install on a new machine. The Decode Frames fix in 0.3.4 has a unit test, but the upscale workflow has not been run since the fix.
+
+## Earlier CPU checks
+
+These ran on Windows with CPython 3.14.3, torch 2.12.0+cpu and FFmpeg, before the GPU tests. They cover version 0.2.0. The worker was not used.
 
 | Check | Result |
 | --- | --- |
@@ -11,8 +27,6 @@ Source review and CPU checks were performed on a Windows host with CPython 3.14.
 | Safety | Unicode and spaced paths, prefix validation, missing files, process failure, cancellation, timeout, redaction and temporary cleanup tested |
 | Workflow structure | Four files passed the [official v0.4 JSON schema](https://docs.comfy.org/specs/workflow_json_0.4) and socket checks |
 | ComfyUI b1236404b5548be324833da7504bf4152eface82 | Loaded all eight Joi nodes. Validated all four workflows and the benchmark prompt. Tested Joi uploads, VideoFromFile range decoding, repeated Joi MP4 saves with preview metadata, full audio and video decode, and scaled export from CreateVideo |
-| Installer | Bash syntax and offline discovery with the pinned checkout checked. Diagnostics identified the absent GPU tooling and worker |
-| Outstanding | Browser canvas and queue behavior, Linux setup, downloads, CUDA kernels, GPU lock contention and process-tree cleanup, all avatar generation, peak VRAM and quality |
 
 CPU media tests use disposable codec patterns. No test-generated media represents an avatar result. Workflow validation translates widget values to API inputs with the supplied mapping. It does not exercise browser serialization or drag-and-drop.
 
@@ -45,4 +59,4 @@ python3 scripts/benchmark.py --portrait /workspace/media/portrait.png \
 
 Use --input and --output for custom ComfyUI directories, --port for the local HTTP port and --profile recavsr720 on a prepared 5090. The command requires local access to the ComfyUI queue API. It checks both streams with ffprobe, fully decodes both files with FFmpeg and saves benchmark.json beside each original. Inspect the recorded GPU, available RAM, before and after VRAM, upstream sampled board and allocator peaks, dimensions, durations, playback fps, frame count and timing. Real-time factor is adapter elapsed seconds divided by MP4 duration. Worker startup through backbone load includes preparation inside run_realtime_loop and is not an isolated weights-only measurement. Generation time excludes warmup. Missing upstream samples remain unset.
 
-Compare repeated runs and watch the clips at normal speed for mouth timing, head motion, continuity and identity, including the start and end. Hardware-specific performance and quality remain unverified until those tests run.
+Compare repeated runs and watch the clips at normal speed for mouth timing, head motion, continuity and identity, including the start and end.

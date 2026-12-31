@@ -1,31 +1,68 @@
 # Troubleshooting
 
-Run `python install.py --diagnose` in the adapter directory or queue Tencent-Joi-C1-Avatar Diagnostics by Tharinda. Check the ComfyUI console and the affected job's worker.log, upstream.json and info.json where available. Logs and ComfyUI history may contain personal data, paths and prompts. Remove sensitive information before sharing.
+## Start here
+
+1. Read the error text in ComfyUI. It usually says what to do.
+2. Run the check below in the node folder. It changes nothing.
+
+```bash
+python3 install.py --diagnose
+```
+
+3. For a failed video, open `ComfyUI/output/joi_avatar/<job>/worker.log`. The error message shows the exact path. The real cause is usually near the end.
+
+On RunPod, keep the pod running until you have read or copied the log. Without a network volume, stopping the pod deletes it.
 
 ## Installation
 
-| Symptom | Next action |
+| Problem | What to do |
 | --- | --- |
-| ComfyUI missing or imports fail | Pass --comfy-path to the folder with main.py, folder_paths.py and custom_nodes. Avoid nested ZIP directories and duplicate copies. Check the symlink target and service account. Restart manually. Update ComfyUI if Load Audio or the current VIDEO API is missing. |
-| Wrong Python | The installer uses python3.11 from PATH, or downloads its own copy beside the runtime. Set JOI_PYTHON311 to choose another one. Check the worker with `/workspace/joi-runtime/Joi-C1-Avatar/.venv/bin/python -V`. Never replace torch in the host environment. |
-| Incorrect checkout | Use a new --runtime-path for the exact revision. The adapter rejects tracked changes. Fix ownership for the account running ComfyUI if Git reports dubious ownership. |
-| FlashAttention wheel failure | Check Python 3.11, x86_64, `ldd --version` for glibc ≥2.32, CUDA ABI and access to GitHub releases. Retry bootstrap. For a custom compatible build, use --existing and run explicit verification. |
-| Triton compilation errors | Check gcc, g++, Python headers, glibc and write and execute permissions for worker caches. Use a new writable TRITON_CACHE_DIR and TORCHINDUCTOR_CACHE_DIR after a GPU or driver change. Check the pinned torch 2.8.0+cu128 and Triton 3.4.0 versions. |
-| CUDA driver or library failure | Confirm nvidia-smi works inside the pod and exposes a compatible host driver, with CUDA driver API ≥12080. Check container GPU assignment and LD_LIBRARY_PATH. Select a compatible pod image or host. Do not replace ComfyUI packages to fix driver issues. |
-| Missing FFmpeg | Install the Ubuntu ffmpeg package with --install-prereqs. Verify `ffmpeg -version` and `ffprobe -version` from the service PATH. |
-| Missing weights or failed SHA-256 | Check the absolute JOI_MODEL_ROOT and profile. Run `python3 scripts/download_models.py --verify-only`. Move only the specifically identified corrupt file aside after backup and repeat preparation. Keep converted layers and incomplete hub caches for reuse. |
-| Hugging Face authorization or network error | Review repository access and terms. Authenticate via the worker's hf auth login on a trusted terminal. Remove incorrect endpoint overrides. Do not post secret values. Automatic mirror fallback is disabled here. |
-| RunPod storage lost or full | Check `df -h /workspace`, quota and mount persistence. Keep worker, base Python and models on a retained volume. The estimates exclude compiler caches, pip and outputs. Reattach the same volume and recreate the link with --existing. |
+| `Joi is not installed at …` | The installer didn't run or didn't finish. Run `install.py` again as shown in the [installation guide](INSTALL.md#install). |
+| `N missing or incorrect weights` | Models are missing or still downloading. Run the command in the message and wait until it ends. |
+| `Existing ComfyUI not found` | Add `--comfy-path` with the folder that contains ComfyUI's `main.py`. |
+| `uv is missing` | Run `python -m pip install -r requirements.txt` with ComfyUI's Python, then run the installer again. |
+| `ResolutionImpossible`, with two different torch versions | Your node pack is older than 0.3.0. [Update it](README.md#update). |
+| An error that mentions `NVFP4`, after the download finishes | Your node pack is older than 0.3.3. Update it and run the command again. |
+| `Insufficient space for planned model assets` | Free some disk space, or choose a bigger disk with `--model-path`. |
+| `Choose an NVIDIA host with CUDA 12.8` | The machine's NVIDIA driver is too old. On RunPod, choose another pod and filter for CUDA 12.8 or newer. |
+| Git, FFmpeg or a compiler is missing | Run the installer again with `--install-prereqs`. |
+| FlashAttention fails to install | Run `ldd --version`. You need glibc 2.32 or newer, so use Ubuntu 22.04 or later. |
+| The error mentions the checkout or its revision | Another version of Tencent's code is in that folder. Choose a new folder with `--runtime-path`. |
+| Everything is gone after a pod restart | The pod had no network volume. Attach one at `/workspace` and install again. |
 
-## Generation
+## The nodes
 
-- **CUDA out of memory** · Inspect free memory with nvidia-smi. Use unload if ComfyUI can evict its current models. This affects all ComfyUI devices. Close competing jobs yourself, try sr528, or h3only352 if prepared. ReCaVSR needs substantial headroom. The adapter's preflight thresholds of 10,000 MiB and 27,000 MiB for 720p are conservative early checks and do not guarantee sufficient VRAM.
-- **Busy GPU** · Wait for the other job to exit. Linux advisory locks release at exit. Do not delete active lock files. Locks coordinate adapters sharing /tmp. They cannot exclude other containers, unrelated jobs or a separately started studio.
-- **Slow or timed out** · Check CPU load, RAM and free disk, then look for conditioning, warming and chunk events in worker.log. First compilation and the full warmup can dominate. Increase JOI_TIMEOUT_SECONDS on the host and restart ComfyUI if appropriate. An interrupt during a dependency check or metadata scan may wait for that bounded operation.
-- **A/V sync or duration** · Compare input length, video duration, audio duration, start offsets and frame count in info.json. The upstream clock is 24 fps. Ignore per_loop_fps for playback. Frame alignment may pad the tail. Keep the embedded audio or use the matching Decode Frames audio range. Do not attach the entire source to a subset. If validation fails, inspect unverified.mp4 and the report. Stream timing does not establish perceptual lip sync.
-- **Decode range too large** · Start at 24 frames. The tensor alone costs width × height × 12 bytes per frame. Reserve additional RAM for resizing and re-encoding. Use the original untrimmed VIDEO or its path.
-- **Motion or identity drift** · Prefer a well-lit portrait, clear speech and one or two simple motions. Test short segments before committing to longer takes.
-- **Upload button missing** · Restart ComfyUI and refresh the browser after updating. Add the new nodes from Tencent-Joi-C1-Avatar-by Tharinda. If your browser filters a file out, place it in ComfyUI input and refresh the file list. For unsupported audio codecs, export a PCM WAV.
-- **Missing preview** · Connect VIDEO to Tencent-Joi-C1-Avatar Save Video by Tharinda. Verify ComfyUI can serve the configured output directory and the browser supports H.264/AAC. Check output/joi_avatar/exports on the ComfyUI host.
+| Problem | What to do |
+| --- | --- |
+| The nodes don't appear | Restart ComfyUI and refresh the browser. Then look for `IMPORT FAILED` in the ComfyUI log. |
+| No upload button or audio player | Refresh the browser with Ctrl+Shift+R. |
+| Your file isn't in the list | Upload it with the button, or copy it to `ComfyUI/input` and refresh. |
+| The audio file can't be read | Convert it to WAV or MP3. |
+| No video preview | Check that Generate is connected to Save Video. The file may still be in `ComfyUI/output/joi_avatar/exports`. |
 
-For isolated worker troubleshooting, follow [Tencent's setup skill](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/skills/setup-joi-avatar-turbo/SKILL.md).
+## Making a video
+
+| Problem | What to do |
+| --- | --- |
+| `Use an RTX 4090 class GPU…` | Your GPU is not supported. See the [GPU table](README.md#1-check-that-your-machine-can-run-it). |
+| `720p needs an RTX 5090…` | Choose 540p, or use a Blackwell GPU with 32 GB or more. |
+| `Only … MiB free`, or CUDA out of memory | Set `memory_mode` to `unload` in the Model Loader. Close other programs using the GPU, or choose a smaller size. |
+| `cannot be accessed from Triton`, or `CUDA error: invalid argument` | Your node pack is older than 0.3.2. Update it and restart ComfyUI. |
+| The GPU is busy with another Joi job | Wait for the other video to finish. Only one can run on each GPU. |
+| Progress stays near 19% at 720p | Wait. The model is being compiled, which took about 4 to 5 minutes in our test. |
+| It stops after 2 hours | Set `JOI_TIMEOUT_SECONDS` to a higher number and restart ComfyUI. |
+| The video is slightly longer than the audio | This is normal. Joi works in fixed groups of frames and pads the end. |
+| The face or movement changes too much | Use a clearer photo, a shorter clip and a simpler prompt with one or two movements. |
+| Decode Frames says the range is too large | Lower `frame_count`. Start with 24. |
+
+## Still stuck?
+
+[Open an issue](https://github.com/TharindaMarasingha/ComfyUI-Tencent-Joi-C1-Avatar/issues) with:
+
+- your GPU model and ComfyUI version
+- the output of `python3 install.py --diagnose`
+- the full error text or `worker.log`
+
+Logs can contain file names, folder paths and prompts. Remove anything private first.
+
+For problems inside Tencent's code, see [Tencent's setup notes](https://github.com/Tencent/Joi-C1-Avatar/blob/cf860e43271218f5876c626d09df2a1dc807246a/skills/setup-joi-avatar-turbo/SKILL.md).

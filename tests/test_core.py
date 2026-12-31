@@ -58,6 +58,40 @@ class Tests(unittest.TestCase):
         self.assertNotIn("frame #", str(caught.exception))
         self.assertEqual(len(lines), 42)
 
+    def test_decode_without_video_cropping(self):
+        class VideoFromFile:
+            def get_active_trim_window(self):
+                return 0, 0
+
+            def get_stream_source(self):
+                return "original.mp4"
+
+        class Cropped(VideoFromFile):
+            def get_active_crop_rect(self):
+                return 0, 0, 8, 8
+
+        node = package.NODE_CLASS_MAPPINGS["JoiAvatarDecodeFrames"]
+        module = sys.modules[node.__module__]
+        modules = {
+            "comfy": types.ModuleType("comfy"),
+            "comfy.model_management": types.SimpleNamespace(
+                throw_exception_if_processing_interrupted=None
+            ),
+            "comfy_api": types.ModuleType("comfy_api"),
+            "comfy_api.latest": types.SimpleNamespace(
+                InputImpl=types.SimpleNamespace(VideoFromFile=VideoFromFile)
+            ),
+        }
+        with (
+            patch.dict(sys.modules, modules),
+            patch.object(module, "output_root"),
+            patch.object(module, "checked_path", side_effect=lambda root, path: path),
+            patch.object(module, "decode_range", side_effect=lambda path, *_: path),
+        ):
+            self.assertEqual(node().run(0, 24, video=VideoFromFile()), "original.mp4")
+            with self.assertRaises(ValueError):
+                node().run(0, 24, video=Cropped())
+
     def test_web_extension(self):
         script = (ROOT / package.WEB_DIRECTORY / "voice_upload.js").read_text("utf8")
         self.assertIn('"JoiAvatarVoiceUpload"', script)
